@@ -6,7 +6,7 @@ const $$ = q => [...document.querySelectorAll(q)];
 const { THEMES, LAYOUTS, DESIGNS, compose } = window.MapMaker;
 const G = window.Geo;
 const CREDIT = 'Map: Anindo Paul Sourav';
-const CHECKS = ['subunits', 'context', 'north', 'scale', 'legend', 'connectors', 'neighbours', 'panelTitle', 'grid', 'stamp', 'innerLines', 'compact', 'shadow', 'borderless', 'ptBox'];
+const CHECKS = ['subunits', 'context', 'north', 'scale', 'legend', 'connectors', 'neighbours', 'panelTitle', 'grid', 'stamp', 'innerLines', 'compact', 'shadow', 'borderless', 'ptBox', 'halo'];
 const FIELDS = ['title', 'pair', 'points', 'pointsName', 'ptShape', 'ptColor', 'ptSize', 'width', 'font', 'fontPt', 'coordPt', 'arrow', 'decimal', 'order', 'unitWord', 'dpi', 'vName', 'vMode', 'vLatLon', 'radius'];
 const COLOR = { cAoi: 'aoi', cAoiLine: 'aoiLine', cDist: 'dist', cBox: 'box' };
 const state = { picks: [], file: null, village: null, extra: null, custom: null, input: null, scene: null, panels: 3, design: null, colors: {}, zoom: 1, pts: [] };
@@ -246,6 +246,7 @@ function paint() {
   const i = s.info, b = i.bbox.map(v => v.toFixed(5));
   $('info').textContent = `${L('পাওয়া গেছে', 'Detected')}: ${i.parents ? i.parents + ', ' : ''}${i.country}. ${L('আয়তন', 'Area')} ${i.area.toFixed(2)} km² (${L('সরলীকৃত সীমানা থেকে হিসাব', 'from simplified boundaries')}). Latitude ${b[1]} – ${b[3]}°, longitude ${b[0]} – ${b[2]}°.`;
   sizeNote();
+  if (i.hiddenLabels) status(L(`${i.hiddenLabels}টা label-এর জায়গা হয়নি। লেখার সাইজ কমান বা বড় layout নিন।`, `${i.hiddenLabels} sample label(s) did not fit. Reduce the text size or use a larger layout.`), true);
   if (/[^\u0000-\u024f\u2000-\u206f°′″]/.test(options().name + $('title').value + $('points').value))
     status(L('ম্যাপের লেখায় English ব্যবহার করুন। PDF-এ বাংলা অক্ষর আসবে না।', 'Use English for map text. Bangla letters do not appear in PDF.'), true);
 }

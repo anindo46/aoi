@@ -431,6 +431,7 @@ function compose(input, o) {
   const word = loc.parents.length > 1 && o.unitWord === 'District' ? 'Districts' : o.unitWord;
   const unitLabel = loc.mode === 'world' ? countryName : (unitName + ' ' + word).trim();
   const panels = {};
+  let hiddenLabels = 0;
 
   const finish = (k, v, content, over) => {
     const b = P[k];
@@ -488,20 +489,55 @@ function compose(input, o) {
       const [X, Y] = v.xy(p.lon, p.lat);
       marks.push(...marker(X, Y, F * 0.45, p.marker)); taken.push({ x: X - F * 0.6, y: Y - F * 0.6, w: F * 1.2, h: F * 1.2 }); dots.push([X, Y]);
     });
-    pts.forEach((p, i) => {
-      if (!p.label) return;
-      const [X, Y] = dots[i], w = textWidth(p.label, F, { bold: true, serif: o.serif }), b = P.a;
-      const spots = [[X + F * 0.7, Y + F * 0.35], [X - F * 0.7 - w, Y + F * 0.35], [X - w / 2, Y - F * 0.8], [X - w / 2, Y + F * 1.5]];
-      const s = spots.find(([x, y]) => { const r = { x, y: y - F, w, h: F * 1.2 }; return x > b.x && x + w < b.x + b.w && r.y > b.y && y < b.y + b.h && !taken.some(t => hit(t, r)); });
-      if (!s) return;
-      taken.push({ x: s[0], y: s[1] - F, w, h: F * 1.2 });
-      if (p.box) marks.push(rect(s[0] - 0.5, s[1] - F * 0.9, w + 1, F * 1.2, { fill: '#ffffff', stroke: p.marker.fill, sw: 0.2 }));
-      marks.push(text(s[0], s[1], p.label, F, { bold: true, halo: '#ffffff', fill: '#111111' }));
+    /* sample labels: nearest free spot around each point, with a leader line when it has to move away */
+    const placedBoxes = [], leads = [], leadPts = [], texts = [], B = P.a, h = F * 1.3;
+    const side = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
+    const crosses = (p, q) => leads.some(([r, t]) => side(p, q, r) * side(p, q, t) < 0 && side(r, t, p) * side(r, t, q) < 0);
+    const along = (p, q) => Array.from({ length: 25 }, (_, n) => [p[0] + (q[0] - p[0]) * n / 24, p[1] + (q[1] - p[1]) * n / 24]);
+    const free = r => r.x > B.x + 0.4 && r.y > B.y + 0.4 && r.x + r.w < B.x + B.w - 0.4 && r.y + r.h < B.y + B.h - 0.4 && !taken.some(t => hit(t, r));
+    const crowd = i => dots.filter(d => Math.hypot(d[0] - dots[i][0], d[1] - dots[i][1]) < F * 6).length;
+    const near = (r, d) => [Math.max(r.x, Math.min(d[0], r.x + r.w)), Math.max(r.y, Math.min(d[1], r.y + r.h))];
+    let hidden = 0;
+    pts.map((p, i) => i).filter(i => pts[i].label).sort((p, q) => crowd(q) - crowd(p)).forEach(i => {
+      const p = pts[i], d = dots[i], w = textWidth(p.label, F, { bold: true, serif: o.serif }) + 1;
+      let best;
+      for (const strict of [true, false]) {
+        for (const k of strict ? [0.8, 1.6, 2.6, 4, 5.5, 7.5, 9] : [0.8, 1.6, 2.6, 4, 5.5, 7.5, 10, 13, 17]) {
+          for (const deg of [0, -45, 45, 180, -135, 135, -90, 90, -22, 22, 158, -158, -68, 68, 112, -112]) {
+            const c = Math.cos(deg * D2R), sn = Math.sin(deg * D2R);
+            const r = { x: d[0] + c * F * k - w * (1 - c) / 2, y: d[1] + sn * F * k - h * (1 - sn) / 2, w, h };
+            if (!free(r)) continue;
+            const end = near(r, d);
+            if (strict && (crosses(d, end) || leadPts.some(q => has(r, q)) || along(d, end).some(q => placedBoxes.some(t => has(t, q))))) continue;
+            best = { r, end, far: k > 1 }; break;
+          }
+          if (best) break;
+        }
+        if (best) break;
+      }
+      if (!best) { /* very dense: take the closest free place anywhere on the panel */
+        let min = Infinity;
+        for (let y = B.y + 0.5; y < B.y + B.h - h; y += h / 2) for (let x = B.x + 0.5; x < B.x + B.w - w; x += 1) {
+          const r = { x, y, w, h }, dist = Math.hypot(x + w / 2 - d[0], y + h / 2 - d[1]);
+          if (dist < min && free(r)) { min = dist; best = { r, end: near(r, d), far: true }; }
+        }
+      }
+      if (!best) { hidden++; return; }
+      const r = best.r;
+      taken.push(r); placedBoxes.push(r);
+      if (best.far) { leads.push([d, best.end]); leadPts.push(...along(d, best.end)); }
+      if (p.box) texts.push(rect(r.x, r.y, r.w, r.h, { fill: '#ffffff', stroke: p.marker.fill, sw: 0.2 }));
+      texts.push(text(r.x + 0.5, r.y + F * 0.98, p.label, F, { bold: true, halo: '#ffffff', fill: '#111111' }));
     });
-    if (sub.length) content.push(...districtLabels(Object.assign({}, o, { neighbours: true }), v, sub, [], taken, []));
-    if (around.length && o.neighbours) content.push(...districtLabels(o, v, around, [], taken, fit.strong));
+    marks.unshift(...leads.map(([p, q]) => line(p, q, { stroke: '#333333', sw: 0.18 })));
+    marks.push(...texts);
+    hiddenLabels = hidden;
+    if (sub.length) content.push(...districtLabels(Object.assign({}, o, { neighbours: true }), v, sub, [], taken, leadPts));
+    if (around.length && o.neighbours) content.push(...districtLabels(o, v, around, [], taken, fit.strong.concat(leadPts)));
     content.push(...marks);
-    panels.a = { v, content, over: [...drawPlaced(fit), ...badge(k)] };
+    const over = [...drawPlaced(fit), ...badge(k)];
+    if (!o.halo) { const strip = list => list.forEach(it => { if (it.t === 'clip') strip(it.items); else if (it.t === 'text') delete it.halo; }); strip(content); strip(over); }
+    panels.a = { v, content, over };
   }
 
   /* panel b: district(s), or the country in world mode */
@@ -582,7 +618,7 @@ function compose(input, o) {
   const va = panels.a.v, p0 = va.xy(aoi.bb[0], aoi.bb[3]), p1 = va.xy(aoi.bb[2], aoi.bb[1]);
   return { w: W, h: H, items, serif: o.serif,
     caption: 'Figure 1. Location of the study area: ' + seq.map(k => (count > 1 ? names[k] + ' ' : '') + desc[k]).join('; ') + '.',
-    info: { mode: loc.mode, parents: unitName, country: countryName, area: window.Geo.areaKm2(aoi), bbox: aoi.bb,
+    info: { hiddenLabels, mode: loc.mode, parents: unitName, country: countryName, area: window.Geo.areaKm2(aoi), bbox: aoi.bb,
       fill: (p1[0] - p0[0]) * (p1[1] - p0[1]) / (W * H),
       scales: Object.fromEntries(present.map(k => [k, panels[k].v.s / kmPerUnit(panels[k].v.midLat)])) } };
 }
