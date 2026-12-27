@@ -9,7 +9,16 @@ const inv = Y => { let p = 2 * Math.atan(Math.exp(Y)) - Math.PI / 2;
   return p * R2D; };
 const kmPerUnit = lat => A * Math.cos(lat * D2R) / Math.sqrt(1 - (E * Math.sin(lat * D2R)) ** 2);
 
+const palette = (label, aoi, aoiLine, dist, distLine, land, sea, box) => ({ label, aoi, aoiLine, dist, distLine, land, sea, box, extra: distLine, border: '#99998f', dash: false });
 const THEMES = {
+  ocean: palette('Ocean', '#f4a261', '#8a3b12', '#a9d6e5', '#01497c', '#f8f9fa', '#e3f2f9', '#c1121f'),
+  earth: palette('Earth', '#bc6c25', '#582f0e', '#e9d8a6', '#7f5539', '#f7f4ea', '#e8f1f2', '#9b2226'),
+  forest: palette('Forest', '#ffb703', '#7a4f01', '#95d5b2', '#1b4332', '#f4f7f4', '#eaf4f4', '#d00000'),
+  rose: palette('Rose', '#c9184a', '#590d22', '#ffccd5', '#a4133c', '#f8f7f7', '#ffffff', '#212529'),
+  slate: palette('Slate', '#e63946', '#6a040f', '#ced4da', '#343a40', '#f8f9fa', '#ffffff', '#1d3557'),
+  nord: palette('Nordic', '#d08770', '#6b3327', '#b4c7dc', '#3b4c6b', '#eceff4', '#e5eef5', '#bf616a'),
+  pastel: palette('Pastel', '#ffafcc', '#8d2a57', '#cdb4db', '#5a4a78', '#fbfaf7', '#eaf6ff', '#3a0ca3'),
+  teal: palette('Teal & coral', '#ee6c4d', '#7a2d18', '#98c1d9', '#1d3557', '#f6f8f8', '#e8f4f8', '#293241'),
   journal: { label: 'Journal', land: '#f7f6f2', aoi: '#e7a977', aoiLine: '#8c3b0f', dist: '#b8cfe0', distLine: '#2f5573', extra: '#4a7396', sea: '#ffffff', border: '#9b9b93', box: '#a8322a', dash: false },
   nature:  { label: 'Terrain', land: '#f5f3ea', aoi: '#d98c5f', aoiLine: '#6e3114', dist: '#bcd3a8', distLine: '#47663a', extra: '#6b8f55', sea: '#eaf3f5', border: '#a3a08f', box: '#6e3114', dash: false },
   viridis: { label: 'Viridis', land: '#f7f7f7', aoi: '#fde725', aoiLine: '#440154', dist: '#8fd3c8', distLine: '#31688e', extra: '#35b779', sea: '#ffffff', border: '#999999', box: '#440154', dash: false },
@@ -29,6 +38,8 @@ const LAYOUTS = {
   pairtop:  { label: '2: context above, a below', width: 140, n: 2 },
   pairdown: { label: '2: a above, context below', width: 140, n: 2 },
   paircol:  { label: '2: one column', width: 90, n: 2 },
+  rowa:     { label: '3: a, b, c in one row', width: 180, n: 3 },
+  columna:  { label: 'single column: a, b, c', width: 90, n: 3 },
   single:   { label: '1: standard', width: 140, n: 1 },
   wide:     { label: '1: wide', width: 180, n: 1 },
   tall:     { label: '1: portrait column', width: 90, n: 1 }
@@ -46,6 +57,8 @@ const DESIGNS = [
   { id: 10, n: 2, name: 'Context on top', layout: 'pairtop' },
   { id: 11, n: 2, name: 'Context below', layout: 'pairdown' },
   { id: 12, n: 2, name: 'One column', layout: 'paircol' },
+  { id: 16, n: 3, name: 'Row, a first', layout: 'rowa' },
+  { id: 17, n: 3, name: 'Column, a first', layout: 'columna' },
   { id: 13, n: 1, name: 'Standard', layout: 'single' },
   { id: 14, n: 1, name: 'Landscape', layout: 'wide' },
   { id: 15, n: 1, name: 'Portrait', layout: 'tall' }
@@ -127,9 +140,16 @@ const text = (x, y, s, size, o) => Object.assign({ t: 'text', x, y, s, size, anc
 const poly = (rings, st) => Object.assign({ t: 'path', rings, closed: true, evenodd: true }, st);
 
 function marker(x, y, r, m) {
-  const pts = [], star = m.shape === 'star', n = star ? 10 : 20;
-  for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / n, q = star ? (i % 2 ? r * 0.55 : r * 1.35) : r; pts.push([x + q * Math.cos(a), y + q * Math.sin(a)]); }
-  return poly([pts], { fill: m.fill, stroke: '#ffffff', sw: 0.2 });
+  r *= m.size || 1;
+  const ring = (n, rad, turn) => Array.from({ length: n }, (_, i) => { const a = turn + i * 2 * Math.PI / n, q = typeof rad === 'function' ? rad(i) : rad; return [x + q * Math.cos(a), y + q * Math.sin(a)]; });
+  const up = -Math.PI / 2;
+  const pts = m.shape === 'star' ? ring(10, i => i % 2 ? r * 0.6 : r * 1.45, up) : m.shape === 'triangle' ? ring(3, r * 1.35, up)
+    : m.shape === 'square' ? ring(4, r * 1.2, Math.PI / 4) : m.shape === 'diamond' ? ring(4, r * 1.3, up)
+    : m.shape === 'pin' ? [[x, y + r * 1.3]].concat(Array.from({ length: 17 }, (_, i) => { const a = Math.PI * (0.8 + i * 1.4 / 16); return [x + r * 1.05 * Math.cos(a), y - r * 0.4 + r * 1.05 * Math.sin(a)]; }))
+    : ring(24, r, 0);
+  const out = poly([pts.map(p => [p[0] + 0.25, p[1] + 0.3])], { fill: '#6b737b' });
+  out.rings = [pts.map(p => [p[0] + 0.25, p[1] + 0.3])];
+  return [out, poly([pts], { fill: m.fill, stroke: '#ffffff', sw: 0.3 })];
 }
 /* several merged units: outline drawn underneath, so shared borders disappear */
 function aoiShape(o, v, aoi, st) {
@@ -144,6 +164,11 @@ function northArrow(o) {
   const F = o.fs, h = F * 2.6, w = F * 1.25;
   return { w: Math.max(w, F), h: h + F * 1.05, draw(x, y) {
     const c = x + this.w / 2, t = y + F * 1.05;
+    const N = text(c, y + F * 0.8, 'N', F * 1.1, { bold: true, anchor: 'middle', halo: '#ffffff' }), ink = { fill: '#16252f', stroke: '#16252f', sw: 0.18 };
+    if (o.arrow === 'simple') return [N, poly([[[c, t], [c - w * 0.4, t + h], [c + w * 0.4, t + h]]], ink)];
+    if (o.arrow === 'rose') { const m = t + h / 2, r = w / 2, q = w * 0.12;
+      return [N, poly([[[c, t], [c + q, m - q], [c + r, m], [c + q, m + q], [c, t + h], [c - q, m + q], [c - r, m], [c - q, m - q]]], ink),
+        poly([[[c, t], [c + q, m - q], [c, m]]], { fill: '#ffffff', stroke: '#16252f', sw: 0.1 })]; }
     return [text(c, y + F * 0.8, 'N', F * 1.1, { bold: true, anchor: 'middle', halo: '#ffffff' }),
       poly([[[c, t], [c - w / 2, t + h], [c, t + h * 0.72]]], { fill: '#16252f', stroke: '#16252f', sw: 0.18 }),
       poly([[[c, t], [c + w / 2, t + h], [c, t + h * 0.72]]], { fill: '#ffffff', stroke: '#16252f', sw: 0.18 })];
@@ -173,7 +198,7 @@ function legend(o, rows) {
       text(x + this.w / 2, y + pad + F * 0.85, 'Legend', F * 1.1, { bold: true, anchor: 'middle' })];
     rows.forEach((r, i) => {
       const ry = y + pad + F * 1.45 + i * rh;
-      if (r.marker) out.push(marker(x + pad + sw / 2, ry + F * 0.6, F * 0.45, r.marker));
+      if (r.marker) out.push(...marker(x + pad + sw / 2, ry + F * 0.6, F * 0.45, r.marker));
       else out.push(rect(x + pad, ry + F * 0.12, sw, F * 0.95, r.style));
       out.push(text(x + pad + sw + F * 0.45, ry + F * 0.93, r.label, F, {}));
     });
@@ -218,7 +243,7 @@ function fitPanel(o, box, bb, strongF, weakF, makeItems, basePad) {
 }
 
 function graticule(o, v) {
-  const b = v.box, F = o.fs, out = [], e = v.ext;
+  const b = v.box, F = o.coordPt * 25.4 / 72, out = [], e = v.ext;
   const lw = textWidth(coordLabel(88 + 59 / 60, false, o.decimal ? 0.01 : 0.01, o.decimal), F, o);
   const nx = Math.max(2, Math.min(5, Math.floor(b.w / (lw * 1.6))));
   const ny = Math.max(2, Math.min(5, Math.floor(b.h / (lw * 1.25))));
@@ -242,8 +267,8 @@ function graticule(o, v) {
 }
 
 /* ---------- layout ---------- */
-function layout(kind, W, F, asp, title, ctx) {
-  const ml = F * 2.3, mb = F * 2.1, mt = F * 0.7, gap = Math.max(4, F * 1.6), out = 1.2;
+function layout(kind, W, F, asp, title, ctx, Fc) {
+  const ml = Math.max(F, Fc) * 2.3, mb = Math.max(F, Fc) * 2.1, mt = F * 0.7, gap = Math.max(4, F * 1.6), out = 1.2;
   const top = out + mt + (title ? F * 2.4 : 0);
   const inner = (x, y, w, h) => ({ x: x + ml, y, w: w - ml, h });
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -267,9 +292,9 @@ function layout(kind, W, F, asp, title, ctx) {
     const first = kind === 'side' ? 'c' : 'b', second = kind === 'side' ? 'b' : 'c';
     P[first] = inner(xs, top, small, hs); P[second] = inner(xs, top + hs + mb + gap, small, hs);
     P.a = inner(xb, top, big, hbig); H = top + hbig + mb + out;
-  } else if (kind === 'row') {
+  } else if (kind === 'row' || kind === 'rowa') {
     const cw = (full - 2 * gap) / 3, h = (cw - ml) * 1.4;
-    ['c', 'b', 'a'].forEach((k, i) => { P[k] = inner(out + i * (cw + gap), top, cw, h); });
+    (kind === 'rowa' ? ['a', 'b', 'c'] : ['c', 'b', 'a']).forEach((k, i) => { P[k] = inner(out + i * (cw + gap), top, cw, h); });
     H = top + h + mb + out;
   } else if (kind === 'single' || kind === 'wide' || kind === 'tall') {
     const w = full - ml;
@@ -287,6 +312,10 @@ function layout(kind, W, F, asp, title, ctx) {
     if (kind === 'pairdown') { P.a = inner(out, top, full, ha); P[ctx] = inner(out, top + ha + mb + gap, full, hc); }
     else { P[ctx] = inner(out, top, full, hc); P.a = inner(out, top + hc + mb + gap, full, ha); }
     H = top + ha + hc + 2 * mb + gap + out;
+  } else if (kind === 'columna') {
+    const w = full - ml, ha = clamp(w * asp * 1.25, w * 0.65, w * 1.15), hb = w * 0.95, hc = w * 1.05;
+    P.a = inner(out, top, full, ha); P.b = inner(out, top + ha + mb + gap, full, hb);
+    P.c = inner(out, top + ha + hb + 2 * (mb + gap), full, hc); H = top + ha + hb + hc + 3 * mb + 2 * gap + out;
   } else {
     const w = full - ml, hc = w * 1.05, hb = w * 0.95, ha = clamp(w * asp * 1.25, w * 0.65, w * 1.15);
     P.c = inner(out, top, full, hc); P.b = inner(out, top + hc + mb + gap, full, hb);
@@ -329,7 +358,8 @@ function districtLabels(o, v, feats, parents, avoid, blocked) {
     if (!main && !o.neighbours) continue;
     const lines = main ? [f.n, o.unitWord].filter(Boolean) : [f.n];
     const style = { bold: main, italic: !main, serif: o.serif };
-    const w = Math.max(...lines.map(s => textWidth(s, o.fs, style))), h = o.fs * 1.15 * lines.length;
+    const fs = main ? o.fs : Math.min(o.fs, Math.max(o.fs * 0.8, 1.94));
+    const w = Math.max(...lines.map(s => textWidth(s, fs, style))), h = fs * 1.15 * lines.length;
     let best;
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       if (id[j * N + i] !== k) continue;
@@ -346,7 +376,7 @@ function districtLabels(o, v, feats, parents, avoid, blocked) {
     }
     if (!best || (!main && best.room < 2)) continue;
     taken.push(best.r);
-    lines.forEach((s, n) => out.push(text(best.x, best.r.y + o.fs * (0.9 + 1.15 * n), s, o.fs,
+    lines.forEach((s, n) => out.push(text(best.x, best.r.y + fs * (0.9 + 1.15 * n), s, fs,
       { anchor: 'middle', bold: main, italic: !main, fill: main ? '#0d2b22' : '#3c3c3c', halo: '#ffffff' })));
   }
   return out;
@@ -386,12 +416,13 @@ function compose(input, o) {
   o = Object.assign({}, o, { fs: F, serif: o.font === 'serif' });
   const asp = (my(aoi.bb[3]) - my(aoi.bb[1])) / Math.max(mx(aoi.bb[2]) - mx(aoi.bb[0]), 1e-9);
   const count = LAYOUTS[o.layout].n, ctx = loc.mode === 'world' ? 'b' : (o.pair === 'c' ? 'c' : 'b');
-  let { P, H } = layout(o.layout, W, F, asp, o.title, ctx);
+  let { P, H } = layout(o.layout, W, F, asp, o.title, ctx, o.coordPt * 25.4 / 72);
   const figH = H; if (o.credit) H += F * 1.7;
   const items = [rect(0, 0, W, H, { fill: '#ffffff' })];
   const aoiStyle = { fill: T.aoi, stroke: T.aoiLine, sw: 0.45, dash: T.dash ? [1.6, 0.9] : null };
   const unitStyle = { fill: T.dist, stroke: T.distLine, sw: 0.25 };
   const landStyle = { fill: T.land, stroke: T.border, sw: 0.15 };
+  if (o.borderless && aoi.parts) aoiStyle.stroke = null;
   const present = ['a', 'b', 'c'].filter(k => P[k]);
   const seq = o.order === 'wide' ? present.slice().reverse() : present;
   const names = {}; seq.forEach((k, i) => names[k] = '(' + 'abc'[i] + ')');
@@ -435,7 +466,7 @@ function compose(input, o) {
       const add = (label, style) => { if (!rows.some(r => r.label === label)) rows.push({ label, style }); };
       if (loc.mode === 'world') { if (P.b || P.c) add(countryName, unitStyle); }
       else {
-        if (P.b || P.c) add(unitName.length < 30 ? unitLabel : word, unitStyle);
+        if (P.b || (P.c && !input.isDistrict)) add(unitName.length < 30 ? unitLabel : word, unitStyle);
         if (P.c) add(countryName, Object.assign({}, landStyle, { stroke: '#4d4a44' }));
       }
       if (P.b && input.extra) add(o.extraName || input.extra.n, { fill: T.extra, stroke: '#ffffff', sw: 0.15 });
@@ -450,12 +481,12 @@ function compose(input, o) {
     around.forEach(f => content.push(poly(project(v, f), landStyle)));
     if (o.shadow) (aoi.parts || [aoi]).forEach(f => content.push(poly(project(v, f).map(r => r.map(p => [p[0] + 0.9, p[1] + 0.9])), { fill: '#c3c8cd' })));
     content.push(...aoiShape(o, v, aoi, aoiStyle));
-    if (sub.length) content.push({ t: 'clip', rings: project(v, aoi), items: sub.map(f => poly(project(v, f), { stroke: T.aoiLine, sw: 0.15 })) });
+    if (sub.length && !(o.borderless && aoi.parts)) content.push({ t: 'clip', rings: project(v, aoi), items: sub.map(f => poly(project(v, f), { stroke: T.aoiLine, sw: 0.15 })) });
     content.push(...aoiShape(o, v, aoi, Object.assign({}, aoiStyle, { fill: null })));
     const marks = [], taken = fit.taken.slice(), dots = [];
     pts.forEach(p => {
       const [X, Y] = v.xy(p.lon, p.lat);
-      marks.push(marker(X, Y, F * 0.45, p.marker)); taken.push({ x: X - F * 0.6, y: Y - F * 0.6, w: F * 1.2, h: F * 1.2 }); dots.push([X, Y]);
+      marks.push(...marker(X, Y, F * 0.45, p.marker)); taken.push({ x: X - F * 0.6, y: Y - F * 0.6, w: F * 1.2, h: F * 1.2 }); dots.push([X, Y]);
     });
     pts.forEach((p, i) => {
       if (!p.label) return;
@@ -464,6 +495,7 @@ function compose(input, o) {
       const s = spots.find(([x, y]) => { const r = { x, y: y - F, w, h: F * 1.2 }; return x > b.x && x + w < b.x + b.w && r.y > b.y && y < b.y + b.h && !taken.some(t => hit(t, r)); });
       if (!s) return;
       taken.push({ x: s[0], y: s[1] - F, w, h: F * 1.2 });
+      if (p.box) marks.push(rect(s[0] - 0.5, s[1] - F * 0.9, w + 1, F * 1.2, { fill: '#ffffff', stroke: p.marker.fill, sw: 0.2 }));
       marks.push(text(s[0], s[1], p.label, F, { bold: true, halo: '#ffffff', fill: '#111111' }));
     });
     if (sub.length) content.push(...districtLabels(Object.assign({}, o, { neighbours: true }), v, sub, [], taken, []));
@@ -504,7 +536,7 @@ function compose(input, o) {
     const rows = [];
     if (!world) rows.push({ label: countryName, style: { fill: T.land, stroke: T.border, sw: 0.25 } });
     else rows.push({ label: countryName, style: unitStyle });
-    if (!world) rows.push({ label: loc.mode === 'bd' && unitName.length < 30 ? unitLabel : word, style: unitStyle });
+    if (!world && !input.isDistrict) rows.push({ label: loc.mode === 'bd' && unitName.length < 30 ? unitLabel : word, style: unitStyle });
     rows.push({ label: o.name, style: aoiStyle });
     const marks = world ? [aoi] : loc.parents;
     const fit = fitPanel(o, P.c, bb, marks, world ? [] : [loc.country], furniture('c', rows), world ? 1.0 : 1.06), v = fit.v;
@@ -526,9 +558,9 @@ function compose(input, o) {
       [['India', 88.45, 26.0], ['India', 92.0, 23.6], ['India', 90.9, 25.65], ['Myanmar', 92.75, 21.0], ['Bay of|Bengal', 90.3, 21.15]].forEach(([s, lon, lat]) => {
         const p = v.xy(lon, lat);
         s.split('|').forEach((part, n) => {
-          const w = textWidth(part, F, { italic: true, serif: o.serif }), r = { x: p[0] - w / 2, y: p[1] - F + n * F * 1.1, w, h: F * 1.1 };
+          const w = textWidth(part, F * 0.8, { italic: true, serif: o.serif }), r = { x: p[0] - w / 2, y: p[1] - F + n * F * 1.1, w, h: F * 1.1 };
           if (r.x > P.c.x && r.x + w < P.c.x + P.c.w && r.y > P.c.y && r.y + r.h < P.c.y + P.c.h && !fit.taken.some(t => hit(t, r)))
-            content.push(text(p[0], p[1] + n * F * 1.1, part, F, { italic: true, anchor: 'middle', fill: s.startsWith('Bay') ? '#2b5f7d' : '#55524c', halo: '#ffffff' }));
+            content.push(text(p[0], p[1] + n * F * 1.1, part, F * 0.8, { italic: true, anchor: 'middle', fill: s.startsWith('Bay') ? '#2b5f7d' : '#55524c', halo: '#ffffff' }));
         });
       });
     }

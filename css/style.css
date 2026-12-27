@@ -103,3 +103,37 @@ body.busy #progress{opacity:1;animation:slide .9s linear infinite}
 @keyframes float{50%{transform:translateY(-8px)}}
 @keyframes slide{to{transform:translateX(100%)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* ---------- research theme ---------- */
+:root{--ink:#132033;--muted:#566275;--bg:#eef1f5;--card:#fff;--line:#d5dbe4;--accent:#163d66;--accent2:#0f7c78;--soft:#e8eff7;--serif:"Source Serif 4",Cambria,Georgia,"Noto Serif Bengali",serif}
+:root[data-theme=dark]{--ink:#e6ebf2;--muted:#98a5b8;--bg:#0d131c;--card:#141c28;--line:#283447;--accent:#8ab8e8;--accent2:#5cc2bb;--soft:#1b2a3e}
+header{background-color:#10263f;background-image:linear-gradient(#ffffff0d 1px,transparent 1px),linear-gradient(90deg,#ffffff0d 1px,transparent 1px);background-size:32px 32px;color:#fff;border-bottom:4px solid #0f7c78;padding-block:20px}
+header h1,header h1 span{color:#fff;font-style:normal;font-size:28px}
+header .tag,header .by,header .by b{color:#cdd9e8;font-style:normal}
+header .chip{background:#ffffff14;border-color:#ffffff40;color:#fff}
+aside section,.card{border-radius:6px;animation:none;box-shadow:0 1px 3px #10263f14}
+aside section{position:relative;border-top:3px solid var(--accent)}
+/* search results stay above the panels below */
+aside section:first-child{z-index:25}
+#hits{border-radius:6px}
+h3{font-size:16px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+h3 b{background:var(--accent);color:var(--card);border-radius:4px}
+button,input:not([type=checkbox]),select,textarea{border-radius:5px!important}
+.tabs{gap:0}.tabs button{border-radius:0!important}.tabs button.on{background:#163d66;border-color:#163d66;color:#fff}
+footer{border-top:4px solid #0f7c78}
+
+.noshp{border:2px solid var(--accent2);color:var(--accent2);font-weight:700;animation:ping 1.8s ease-out infinite}
+@keyframes ping{0%{box-shadow:0 0 0 0 #0f7c7899}70%,100%{box-shadow:0 0 0 10px #0f7c7800}}
+.me{font-weight:700;text-decoration:none;background:linear-gradient(100deg,currentColor 40%,#f2b84b 50%,currentColor 60%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;animation:shine 3s linear infinite}
+header .me{color:#fff;background-image:linear-gradient(100deg,#fff 40%,#f2b84b 50%,#fff 60%);-webkit-text-fill-color:transparent}
+footer .me{color:var(--accent);background-image:linear-gradient(100deg,var(--accent) 40%,#d9912b 50%,var(--accent) 60%);-webkit-text-fill-color:transparent}
+@keyframes shine{from{background-position:100% 0}to{background-position:-50% 0}}
+.know{display:inline-block;margin-top:6px;padding:12px 28px;border-radius:99px;background:#163d66;color:#fff;font-size:15px;font-weight:700;text-decoration:none;transition:transform .2s;animation:ping 1.8s ease-out infinite}
+.know:hover,.know:focus-visible{transform:scale(1.07);background:#0f7c78}
+
+.samples{border:1px solid var(--line);border-radius:6px;padding:10px;background:var(--soft)}
+#ptList{list-style:none;margin:6px 0 0;padding:0;font-size:12px;max-height:130px;overflow:auto}
+#ptList li{padding:4px 8px;margin-top:3px;background:var(--card);border-left:3px solid var(--accent2);animation:rise .3s ease both}
+#ptList li.bad{border-color:#d00000;color:#d00000}
+.swatch:hover,#gallery .thumb:hover{box-shadow:0 8px 20px #163d6633!important}
+button.primary{background-image:linear-gradient(110deg,#163d66,#0f7c78)}

@@ -6,14 +6,14 @@ const $$ = q => [...document.querySelectorAll(q)];
 const { THEMES, LAYOUTS, DESIGNS, compose } = window.MapMaker;
 const G = window.Geo;
 const CREDIT = 'Map: Anindo Paul Sourav';
-const CHECKS = ['subunits', 'context', 'north', 'scale', 'legend', 'connectors', 'neighbours', 'panelTitle', 'grid', 'stamp', 'innerLines', 'compact', 'shadow'];
-const FIELDS = ['title', 'pair', 'points', 'pointsName', 'width', 'font', 'fontPt', 'decimal', 'order', 'unitWord', 'dpi', 'vName', 'vMode', 'vLatLon', 'radius'];
+const CHECKS = ['subunits', 'context', 'north', 'scale', 'legend', 'connectors', 'neighbours', 'panelTitle', 'grid', 'stamp', 'innerLines', 'compact', 'shadow', 'borderless', 'ptBox'];
+const FIELDS = ['title', 'pair', 'points', 'pointsName', 'ptShape', 'ptColor', 'ptSize', 'width', 'font', 'fontPt', 'coordPt', 'arrow', 'decimal', 'order', 'unitWord', 'dpi', 'vName', 'vMode', 'vLatLon', 'radius'];
 const COLOR = { cAoi: 'aoi', cAoiLine: 'aoiLine', cDist: 'dist', cBox: 'box' };
 const state = { picks: [], file: null, village: null, extra: null, custom: null, input: null, scene: null, panels: 3, design: null, colors: {}, zoom: 1, pts: [] };
 const ready = window.Export.loadFonts();
 const areas = G.catalogue();
 const byId = new Map(areas.map(a => [a.id, a]));
-let lang = 'bn';
+let lang = 'en';
 const L = (bn, en) => lang === 'bn' ? bn : en;
 const store = { get(k) { try { return JSON.parse(localStorage.getItem('studymap.' + k)); } catch (_) { return null; } },
   set(k, v) { try { localStorage.setItem('studymap.' + k, JSON.stringify(v)); } catch (_) { /* private window */ } } };
@@ -30,11 +30,11 @@ function setLang(l) {
     node.textContent = l === 'en' ? el.dataset.en + (el.children.length ? ' ' : '') : el.dataset.bn;
   });
   $('lang').textContent = l === 'bn' ? 'English' : 'বাংলা';
-  store.set('lang', l); status(''); chips(); pickHint();
+  store.set('lang2', l); status(''); chips(); pickHint();
 }
 $('lang').onclick = () => setLang(lang === 'bn' ? 'en' : 'bn');
-function setDark(on) { document.documentElement.dataset.theme = on ? 'dark' : 'light'; $('dark').textContent = on ? '☀️' : '🌙'; store.set('dark', on); }
-$('dark').onclick = () => setDark(document.documentElement.dataset.theme !== 'dark');
+function setDark(on) { document.documentElement.dataset.theme = on ? 'dark' : 'light'; $('dark').textContent = on ? '☀️' : '🌙';  }
+$('dark').onclick = () => { const on = document.documentElement.dataset.theme !== 'dark'; setDark(on); store.set('dark2', on); };
 
 /* ---------- search ---------- */
 const norm = s => (s || '').normalize('NFC').toLowerCase().replace(/[^a-z0-9\u0980-\u09ff]/g, '');
@@ -116,7 +116,14 @@ function add(a) {
   const clash = state.picks.find(p => covers(p.f, a.f) || covers(a.f, p.f));
   if (clash) return status(L(`“${a.n}” আর “${clash.n}” একটার ভেতরে আরেকটা। আগে “${clash.n}” মুছে তারপর যোগ করুন।`, `"${a.n}" and "${clash.n}" overlap. Remove "${clash.n}" first.`), true);
   state.picks.push(a); state.file = null; state.village = null; state.pts = [];
+  autoPanels();
   changed();
+}
+/* a district needs no separate district panel: district + Bangladesh */
+const onlyDistricts = () => !state.file && !(state.village && state.village.aoi) && state.picks.length > 0 && state.picks.every(p => p.type === 'District');
+function autoPanels() {
+  const d = onlyDistricts();
+  setPanels(d ? 2 : 3); $('pair').value = d ? 'c' : 'b';
 }
 function autoName() {
   const p = state.picks;
@@ -133,10 +140,10 @@ function chips() {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'chipx'; b.textContent = '✕'; b.setAttribute('aria-label', 'Remove ' + label); b.onclick = remove;
     s.append(b); c.append(s);
   };
-  if (state.file) chip('📁 ' + state.file.n, () => { state.file = null; changed(); });
-  else if (state.village) chip('🏡 ' + state.village.name, () => { state.village = null; changed(); });
-  if (!state.file && !(state.village && state.village.aoi)) state.picks.forEach(a => chip(a.n + ' · ' + a.type, () => { state.picks = state.picks.filter(x => x !== a); state.village = null; state.pts = []; changed(); }));
-  $('innerRow').hidden = !(state.picks.length > 1 && !state.file && !(state.village && state.village.aoi));
+  if (state.file) chip('📁 ' + state.file.n, () => { state.file = null; autoPanels(); changed(); });
+  else if (state.village) chip('🏡 ' + state.village.name, () => { state.village = null; autoPanels(); changed(); });
+  if (!state.file && !(state.village && state.village.aoi)) state.picks.forEach(a => chip(a.n + ' · ' + a.type, () => { state.picks = state.picks.filter(x => x !== a); state.village = null; state.pts = []; autoPanels(); changed(); }));
+  $('borderRow').hidden = $('innerRow').hidden = !(state.picks.length > 1 && !state.file && !(state.village && state.village.aoi));
 }
 
 /* the study area as one feature; merged areas keep their parts */
@@ -170,15 +177,38 @@ function neighbourhood(aoi) {
   } else sub = areas.filter(a => a.type === (w > 0.4 ? 'Upazila' : 'Union') && districtNames.has(a.d) && near(a) && covers(aoi, a.f));
   return { around: around.slice(0, 150), sub: sub.slice(0, 150).map(named) };
 }
+/* reads one point from free text: any separator, DMS, N/E letters, swapped order, Bangla digits */
+function readPoint(line) {
+  let t = line.replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[′’‘]/g, "'").replace(/[″”“]|''/g, '"');
+  if ((t.match(/\d{2},\d{3,}/g) || []).length === 2) t = t.replace(/(\d{2}),(\d{3,})/g, '$1.$2');
+  const re = /(?<![A-Za-z\d.])(?:([NSEW])\s*)?(-?\d{1,3}(?:\.\d+)?)(?:\s*°\s*(?:(\d{1,2}(?:\.\d+)?)\s*')?\s*(?:(\d{1,2}(?:\.\d+)?)\s*")?)?(?:\s*([NSEW])(?![A-Za-z]))?(?![A-Za-z\d])/gi;
+  let nums = [...t.matchAll(re)].map(x => {
+    const h = (x[1] || x[5] || '').toUpperCase(), v = Math.abs(+x[2]) + (+x[3] || 0) / 60 + (+x[4] || 0) / 3600;
+    return { raw: x[0], h, v: x[2][0] === '-' || h === 'S' || h === 'W' ? -v : v, exact: /[.°]/.test(x[0]) };
+  });
+  if (nums.filter(n => n.exact).length >= 2) nums = nums.filter(n => n.exact);
+  if (nums.length < 2) return null;
+  let [p, q] = nums;
+  if (/[EW]/.test(p.h) || /[NS]/.test(q.h) || (!p.h && !q.h && Math.abs(p.v) > 60 && Math.abs(q.v) <= 60)) [p, q] = [q, p];
+  if (Math.abs(p.v) > 90 || Math.abs(q.v) > 180) return null;
+  const label = t.replace(p.raw, ' ').replace(q.raw, ' ').replace(/\b(lat(itude)?|lon(g(itude)?)?)\b/gi, ' ').replace(/^[\s,;:|=()\-]+|[\s,;:|=()\-]+$/g, '').replace(/[\s,;|]+/g, ' ');
+  return { lat: p.v, lon: q.v, label };
+}
 function parsePoints() {
-  const bad = [], out = [];
+  const bad = [], out = [], list = $('ptList');
+  list.textContent = '';
+  const marker = { shape: $('ptShape').value, fill: $('ptColor').value, size: +$('ptSize').value };
   $('points').value.split('\n').forEach((line, i) => {
     if (!line.trim()) return;
-    const p = line.split(/[,\t;]/).map(s => s.trim()), lat = +p[0], lon = +p[1];
-    if (p[0] && p[1] && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) out.push({ lat, lon, label: p.slice(2).join(', '), group: $('pointsName').value.trim() || 'Sampling sites', marker: { shape: 'dot', fill: '#1d3557' } });
-    else bad.push(i + 1);
+    const p = readPoint(line), li = document.createElement('li');
+    if (p) {
+      p.label = p.label || 'S' + (out.length + 1);
+      out.push(Object.assign(p, { group: $('pointsName').value.trim() || 'Sampling sites', marker, box: $('ptBox').checked }));
+      li.textContent = `✓ ${p.label}: ${p.lat.toFixed(5)}° lat, ${p.lon.toFixed(5)}° lon`;
+    } else { bad.push(i + 1); li.textContent = '✗ ' + line.trim(); li.className = 'bad'; }
+    list.append(li);
   });
-  if (bad.length) status(L(`Point-এর ${bad.join(', ')} নম্বর লাইন বোঝা যায়নি। এভাবে লিখুন: 23.81, 90.41, S1`, `Point line ${bad.join(', ')} not understood. Use: 23.81, 90.41, S1`), true);
+  if (bad.length) status(L(`Point-এর ${bad.join(', ')} নম্বর লাইনে দুইটা coordinate পাওয়া যায়নি।`, `Could not find two coordinates in point line ${bad.join(', ')}.`), true);
   return out;
 }
 function input() {
@@ -192,14 +222,14 @@ function input() {
     points.length = 0; points.push(...near);
   }
   if (state.village && state.village.point) points.push({ lon: state.village.point[0], lat: state.village.point[1], label: state.village.name, group: 'Village', marker: { shape: 'star', fill: '#c1121f' } });
-  return (state.input = Object.assign({ aoi, extra: state.extra, custom: state.custom, points }, neighbourhood(aoi)));
+  return (state.input = Object.assign({ aoi, isDistrict: onlyDistricts(), extra: state.extra, custom: state.custom, points }, neighbourhood(aoi)));
 }
 
 /* ---------- drawing ---------- */
 function options(over) {
   const o = { name: $('name').value.trim() || 'Study area', unitWord: $('unitWord').value.trim(), title: $('title').value.trim(),
     layout: $('layout').value, theme: $('theme').value, width: +$('width').value, font: $('font').value,
-    fontPt: Math.min(14, Math.max(5, +$('fontPt').value || 7.5)), decimal: !!$('decimal').value, order: $('order').value, pair: $('pair').value,
+    fontPt: Math.min(14, Math.max(5, +$('fontPt').value || 8.5)), coordPt: Math.min(14, Math.max(5, +$('coordPt').value || 8.5)), arrow: $('arrow').value, decimal: !!$('decimal').value, order: $('order').value, pair: $('pair').value,
     extraName: $('extraName').value.trim(), colors: state.colors };
   for (const k of CHECKS) o[k] = $(k).checked;
   o.credit = o.stamp ? CREDIT : '';
@@ -302,9 +332,9 @@ Object.entries(THEMES).forEach(([k, v]) => {
 function syncColors() { $$('.swatch').forEach(b => b.setAttribute('aria-pressed', b.dataset.theme === $('theme').value)); const t = THEMES[$('theme').value]; if (t) for (const [id, k] of Object.entries(COLOR)) $(id).value = state.colors[k] || t[k]; }
 let timer;
 function refresh(full) { clearTimeout(timer); timer = setTimeout(() => { save_(); render(full); }, 350); }
-for (const id of ['name', 'title', 'extraName', 'unitWord', 'fontPt']) $(id).addEventListener('input', () => refresh('keep'));
-for (const id of ['font', 'decimal', 'order', 'pair', ...CHECKS]) $(id).addEventListener('change', () => refresh('keep'));
-for (const id of ['points', 'pointsName']) $(id).addEventListener('input', () => { state.input = null; status(''); refresh('keep'); });
+for (const id of ['name', 'title', 'extraName', 'unitWord', 'fontPt', 'coordPt']) $(id).addEventListener('input', () => refresh('keep'));
+for (const id of ['font', 'arrow', 'decimal', 'order', 'pair', ...CHECKS]) $(id).addEventListener('change', () => refresh('keep'));
+for (const id of ['points', 'pointsName', 'ptShape', 'ptColor', 'ptSize', 'ptBox']) $(id).addEventListener('input', () => { state.input = null; status(''); refresh('keep'); });
 $('layout').onchange = $('width').onchange = () => refresh();
 for (const [id, k] of Object.entries(COLOR)) $(id).oninput = e => { state.colors[k] = e.target.value; refresh('keep'); };
 $('layout').addEventListener('change', () => { const d = designs().find(x => x.layout === $('layout').value); if (d) { setDesign(d); } });
@@ -321,7 +351,7 @@ async function load(files) {
   status(L('ফাইল পড়া হচ্ছে...', 'Reading file...'));
   try {
     const r = await G.readFiles(files);
-    state.file = r.feature; state.village = null; state.picks = [];
+    state.file = r.feature; state.village = null; state.picks = []; state.pts = []; autoPanels();
     await changed(); if (r.warnings.length) status(r.warnings.join(' '), true);
   } catch (e) { status(e.message, true); }
 }
@@ -347,7 +377,7 @@ for (const id of ['extra', 'custom']) $(id).onchange = async e => {
 let pickView = null;
 function pickHint() {
   const m = $('vMode').value;
-  $('pickHint').textContent = !state.picks.length ? L('আগে “নাম দিয়ে” ট্যাব থেকে ইউনিয়ন/উপজেলা যোগ করলে এখানে ম্যাপ আসবে।', 'Add a union or upazila first to get a map here.')
+  $('pickHint').textContent = !state.picks.length ? L('আগে “Manual” ট্যাব থেকে ইউনিয়ন/উপজেলা যোগ করলে এখানে ম্যাপ আসবে।', 'Add a union or upazila first to get a map here.')
     : m === 'draw' ? L(`গ্রামের চারপাশে পরপর ট্যাপ করুন (অন্তত ৩টা)। এখন ${state.pts.length}টা।`, `Tap around the village (at least 3 points). Now ${state.pts.length}.`)
     : L('ম্যাপে গ্রামের জায়গায় ট্যাপ করুন।', 'Tap the village location on the map.');
 }
@@ -409,7 +439,7 @@ $('vApply').onclick = () => {
       v = { name, aoi: G.feature(name, [circle(p, km)]), point: null };
     }
   }
-  state.village = v; state.file = null;
+  state.village = v; state.file = null; autoPanels();
   changed();
 };
 $('osm').onclick = async () => {
@@ -475,12 +505,12 @@ $('copy').onclick = () => {
 
 /* ---------- remember the work on this device ---------- */
 function save_() {
-  store.set('work', { picks: state.picks.map(a => a.id), village: state.village && { name: state.village.name, point: state.village.point, rings: state.village.aoi && state.village.aoi.rings },
+  store.set('work3', { picks: state.picks.map(a => a.id), village: state.village && { name: state.village.name, point: state.village.point, rings: state.village.aoi && state.village.aoi.rings },
     panels: state.panels, design: state.design, layout: $('layout').value, theme: $('theme').value, colors: state.colors,
     fields: Object.fromEntries(FIELDS.map(id => [id, $(id).value])), checks: Object.fromEntries(CHECKS.map(id => [id, $(id).checked])), name: $('name').value });
 }
 function restore() {
-  const w = store.get('work');
+  const w = store.get('work3');
   $('theme').value = 'journal';
   setPanels(w && [1, 2, 3].includes(w.panels) ? w.panels : 3);
   if (!w) return;
@@ -496,14 +526,22 @@ function restore() {
     render(state.design ? 'keep' : true);
   } catch (e) { console.error(e); state.picks = []; state.village = null; chips(); }
 }
-$('reset').onclick = () => { try { localStorage.removeItem('studymap.work'); } catch (_) { /* ignore */ } location.reload(); };
+$('reset').onclick = () => { try { localStorage.removeItem('studymap.work3'); } catch (_) { /* ignore */ } location.reload(); };
 
 for (const n of ['Savar Upazila', 'Keraniganj Upazila', 'Sundarganj Upazila', 'Sylhet District']) {
   const a = search(n)[0]; if (!a) continue;
   const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.onclick = () => add(a); $('examples').append(b);
 }
+$('ptAdd').onclick = () => {
+  const line = [$('ptName').value, $('ptLat').value, $('ptLon').value].map(v => v.trim()).filter(Boolean).join('   ');
+  if (!readPoint(line)) return status(L('Latitude আর longitude দুইটাই দিন।', 'Enter both latitude and longitude.'), true);
+  $('points').value = ($('points').value.trim() + '\n' + line).trim(); $('ptName').value = $('ptLat').value = $('ptLon').value = '';
+  status(''); $('points').dispatchEvent(new Event('input'));
+};
 restore();
-setDark(store.get('dark') ?? window.matchMedia('(prefers-color-scheme: dark)').matches);
+if (!currentAoi()) parsePoints();
+setDark(store.get('dark2') === true);
 syncColors();
-setLang(store.get('lang') || 'bn');
+setLang(store.get('lang2') || 'en');
+$('noShp').onclick = () => { document.querySelector('[data-tab=name]').click(); $('q').focus(); };
 })();

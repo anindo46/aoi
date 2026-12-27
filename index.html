@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="bn">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -30,7 +30,7 @@
     <svg class="logo" role="img" aria-label="StudyMap Studio logo"><use href="#logo"/></svg>
     <div><h1>StudyMap <span>Studio</span></h1>
       <p class="tag" data-en="Study area figures for research papers">গবেষণাপত্রের জন্য Study Area ম্যাপ</p>
-      <p class="by">Created by <b>Anindo Paul Sourav</b> · <a href="mailto:anindo.glm@gmail.com">anindo.glm@gmail.com</a></p></div>
+      <p class="by">Created by <a class="me" href="https://anindo46.github.io/portfolio/" target="_blank" rel="noopener">Anindo Paul Sourav</a> · <a href="mailto:anindo.glm@gmail.com">anindo.glm@gmail.com</a></p></div>
   </div>
   <div class="head-actions">
     <button id="lang" class="chip" type="button">English</button>
@@ -44,12 +44,12 @@
     <section>
       <h3><b>1</b> <span data-en="Choose study area">Study area বাছাই করুন</span></h3>
       <div class="tabs" role="tablist">
-        <button type="button" data-tab="name" class="on" data-en="🔎 By name">🔎 নাম দিয়ে</button>
+        <button type="button" data-tab="file" class="on" data-en="📁 Shapefile">📁 Shapefile</button>
+        <button type="button" data-tab="name" data-en="🔎 Manual">🔎 Manual</button>
         <button type="button" data-tab="village" data-en="🏡 Village">🏡 গ্রাম</button>
-        <button type="button" data-tab="file" data-en="📁 Shapefile">📁 Shapefile</button>
       </div>
 
-      <div class="tab" id="tab-name">
+      <div class="tab" id="tab-name" hidden>
         <div class="search">
           <input id="q" autocomplete="off" placeholder="Savar, Keraniganj, সাভার..." aria-label="Search area">
           <ul id="hits" hidden></ul>
@@ -64,7 +64,7 @@
       </div>
 
       <div class="tab" id="tab-village" hidden>
-        <p class="hint" data-en="No public village boundaries exist. First add the union or upazila in 'By name', then mark your village below.">গ্রামের কোনো প্রকাশিত সরকারি সীমানা নেই। আগে “নাম দিয়ে” থেকে ইউনিয়ন বা উপজেলা যোগ করুন, তারপর নিচে গ্রামটা দেখিয়ে দিন।</p>
+        <p class="hint" data-en="No public village boundaries exist. First add the union or upazila in 'Manual', then mark your village below.">গ্রামের কোনো প্রকাশিত সরকারি সীমানা নেই। আগে “Manual” থেকে ইউনিয়ন বা উপজেলা যোগ করুন, তারপর নিচে গ্রামটা দেখিয়ে দিন।</p>
         <label><span data-en="Village name (English)">গ্রামের নাম (English)</span><input id="vName" placeholder="e.g. Char Alinagar"></label>
         <label><span data-en="How to show it">কীভাবে দেখাবেন</span>
           <select id="vMode">
@@ -82,17 +82,19 @@
         <button type="button" id="vApply" class="primary" data-en="Make village map">গ্রামের ম্যাপ বানান</button>
       </div>
 
-      <div class="tab" id="tab-file" hidden>
+      <div class="tab" id="tab-file">
         <label class="drop" id="drop">
           <input type="file" id="file" multiple accept=".zip,.shp,.dbf,.prj,.cpg,.shx,.geojson,.json,.kml">
           <strong data-en="Drop ZIP, GeoJSON or KML here">ZIP, GeoJSON বা KML এখানে দিন</strong>
           <span data-en="or tap to choose (.shp + .dbf + .prj)">অথবা ট্যাপ করে বাছুন (.shp + .dbf + .prj)</span>
         </label>
+        <button type="button" id="noShp" class="noshp"><span data-en="No SHP file? Click here to search your area">SHP file নেই? এখানে ক্লিক করে এলাকা খুঁজুন</span></button>
         <p class="hint" data-en="Your file never leaves your device.">আপনার ফাইল আপনার ডিভাইসেই থাকে।</p>
       </div>
 
       <div id="chips" aria-live="polite"></div>
       <label class="check" id="innerRow" hidden><input type="checkbox" id="innerLines"> <span data-en="Show borders between merged areas">মার্জ করা এলাকার ভেতরের সীমানা দেখাও</span></label>
+      <label class="check" id="borderRow" hidden><input type="checkbox" id="borderless"> <span data-en="Borderless (no boundary lines)">Borderless (কোনো সীমানা রেখা নয়)</span></label>
       <p id="status" role="status"></p>
     </section>
 
@@ -125,11 +127,21 @@
         <label><input type="checkbox" id="shadow" checked> <span data-en="Map shadow">ম্যাপে shadow</span></label>
         <label><input type="checkbox" id="stamp"> <span data-en="Credit on figure">ছবিতে ক্রেডিট</span></label>
       </div>
-      <details>
+      <details class="samples">
         <summary data-en="📍 Sampling points (optional)">📍 Sampling point (ঐচ্ছিক)</summary>
-        <label><span data-en="One per line: latitude, longitude, label">প্রতি লাইনে: latitude, longitude, নাম</span>
-          <textarea id="points" rows="4" placeholder="23.8103, 90.4125, S1&#10;23.8200, 90.4200, S2"></textarea></label>
+        <label>Point name<input id="ptName" placeholder="S1"></label>
+        <div class="two"><label>Latitude<input id="ptLat" placeholder="23.8103"></label><label>Longitude<input id="ptLon" placeholder="90.4125"></label></div>
+        <button type="button" id="ptAdd" data-en="+ Add point">+ Point যোগ করুন</button>
+        <label><span data-en="Or paste many, one point per line (no commas needed)">অথবা একসাথে paste করুন, প্রতি লাইনে একটা (comma লাগবে না)</span>
+          <textarea id="points" rows="4" placeholder="S1 23.8103 90.4125&#10;S2 23°49'12&quot;N 90°25'12&quot;E"></textarea></label>
+        <ul id="ptList"></ul>
         <label><span data-en="Legend name">Legend-এ নাম</span><input id="pointsName" value="Sampling sites"></label>
+        <div class="two">
+          <label>Marker<select id="ptShape"><option value="dot">Circle</option><option value="pin">Location pin</option><option value="triangle">Triangle</option><option value="square">Square</option><option value="diamond">Diamond</option><option value="star">Star</option></select></label>
+          <label>Marker size<select id="ptSize"><option value="0.8">Small</option><option value="1" selected>Medium</option><option value="1.35">Large</option></select></label>
+          <label>Marker colour<input type="color" id="ptColor" value="#d00000"></label>
+        </div>
+        <label class="check"><input type="checkbox" id="ptBox" checked> <span>Boxed labels</span></label>
       </details>
       <details>
         <summary data-en="🎨 Style fine-tune">🎨 ডিজাইন নিজের মতো করুন</summary>
@@ -138,7 +150,9 @@
           <select id="theme" hidden></select>
           <label><span data-en="Width">প্রস্থ</span><select id="width"><option value="90">90 mm</option><option value="140">140 mm</option><option value="180" selected>180 mm</option></select></label>
           <label><span>Font</span><select id="font"><option value="sans">Arial</option><option value="serif">Times</option></select></label>
-          <label><span data-en="Text size (pt)">লেখার সাইজ (pt)</span><input type="number" id="fontPt" value="7.5" min="5" max="14" step="0.5"></label>
+          <label><span data-en="Text size (pt)">লেখার সাইজ (pt)</span><input type="number" id="fontPt" value="8.5" min="5" max="14" step="0.5"></label>
+          <label><span>Coordinate size (pt)</span><input type="number" id="coordPt" value="10" min="5" max="14" step="0.5"></label>
+          <label><span>North arrow style</span><select id="arrow"><option value="">Classic</option><option value="rose">Compass rose</option><option value="simple">Minimal</option></select></label>
           <label><span>Coordinates</span><select id="decimal"><option value="">23°45′N</option><option value="1">23.75°N</option></select></label>
           <label><span>Panel letters</span><select id="order"><option value="">(a) = study area</option><option value="wide">(a) = country</option></select></label>
           <label><span data-en="Word after district">জেলার পরের শব্দ</span><input id="unitWord" value="District"></label>
@@ -195,7 +209,8 @@
 <a id="jump" href="#work" hidden data-en="🗺 See map">🗺 ম্যাপ দেখুন</a>
 
 <footer>
-  <p class="sign">Designed &amp; developed by <b>Anindo Paul Sourav</b><br><a href="mailto:anindo.glm@gmail.com">anindo.glm@gmail.com</a></p>
+  <p class="sign">Designed &amp; developed by <a class="me" href="https://anindo46.github.io/portfolio/" target="_blank" rel="noopener">Anindo Paul Sourav</a><br><a href="mailto:anindo.glm@gmail.com">anindo.glm@gmail.com</a></p>
+  <p><a class="know" href="https://anindo46.github.io/portfolio/" target="_blank" rel="noopener">Know more about Anindo</a></p>
   <p>Data: Upazila boundaries from BBS / OCHA COD-AB (CC BY 3.0 IGO); union boundaries from geoBoundaries (CC BY 4.0); city thanas from the bangladesh-geojson package (ODbL); village search © OpenStreetMap contributors. Fonts: Liberation (SIL OFL).</p>
   <p>Mercator on WGS 84. Boundaries are for location reference only and are not a legal statement about any border.</p>
 </footer>
