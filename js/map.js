@@ -536,7 +536,11 @@ function compose(input, o) {
     if (around.length && o.neighbours) content.push(...districtLabels(o, v, around, [], taken, fit.strong.concat(leadPts)));
     content.push(...marks);
     const over = [...drawPlaced(fit), ...badge(k)];
-    if (!o.halo) { const strip = list => list.forEach(it => { if (it.t === 'clip') strip(it.items); else if (it.t === 'text') delete it.halo; }); strip(content); strip(over); }
+    const restyle = list => list.forEach(it => {
+      if (it.t === 'clip') restyle(it.items);
+      else if (it.t === 'text') { if (!o.halo) delete it.halo; else { it.halo = o.haloColor; it.haloW = o.haloW; } }
+    });
+    restyle(content); restyle(over);
     panels.a = { v, content, over };
   }
 

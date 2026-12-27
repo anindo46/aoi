@@ -137,3 +137,5 @@ footer .me{color:var(--accent);background-image:linear-gradient(100deg,var(--acc
 #ptList li.bad{border-color:#d00000;color:#d00000}
 .swatch:hover,#gallery .thumb:hover{box-shadow:0 8px 20px #163d6633!important}
 button.primary{background-image:linear-gradient(110deg,#163d66,#0f7c78)}
+
+.outline{border:1px solid var(--line);border-radius:6px;padding:4px 10px 10px;margin-top:12px}

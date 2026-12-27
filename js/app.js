@@ -7,7 +7,7 @@ const { THEMES, LAYOUTS, DESIGNS, compose } = window.MapMaker;
 const G = window.Geo;
 const CREDIT = 'Map: Anindo Paul Sourav';
 const CHECKS = ['subunits', 'context', 'north', 'scale', 'legend', 'connectors', 'neighbours', 'panelTitle', 'grid', 'stamp', 'innerLines', 'compact', 'shadow', 'borderless', 'ptBox', 'halo'];
-const FIELDS = ['title', 'pair', 'points', 'pointsName', 'ptShape', 'ptColor', 'ptSize', 'width', 'font', 'fontPt', 'coordPt', 'arrow', 'decimal', 'order', 'unitWord', 'dpi', 'vName', 'vMode', 'vLatLon', 'radius'];
+const FIELDS = ['title', 'pair', 'points', 'pointsName', 'ptShape', 'ptColor', 'ptSize', 'haloColor', 'haloW', 'width', 'font', 'fontPt', 'coordPt', 'arrow', 'decimal', 'order', 'unitWord', 'dpi', 'vName', 'vMode', 'vLatLon', 'radius'];
 const COLOR = { cAoi: 'aoi', cAoiLine: 'aoiLine', cDist: 'dist', cBox: 'box' };
 const state = { picks: [], file: null, village: null, extra: null, custom: null, input: null, scene: null, panels: 3, design: null, colors: {}, zoom: 1, pts: [] };
 const ready = window.Export.loadFonts();
@@ -230,7 +230,7 @@ function options(over) {
   const o = { name: $('name').value.trim() || 'Study area', unitWord: $('unitWord').value.trim(), title: $('title').value.trim(),
     layout: $('layout').value, theme: $('theme').value, width: +$('width').value, font: $('font').value,
     fontPt: Math.min(14, Math.max(5, +$('fontPt').value || 8.5)), coordPt: Math.min(14, Math.max(5, +$('coordPt').value || 8.5)), arrow: $('arrow').value, decimal: !!$('decimal').value, order: $('order').value, pair: $('pair').value,
-    extraName: $('extraName').value.trim(), colors: state.colors };
+    haloColor: $('haloColor').value, haloW: +$('haloW').value, extraName: $('extraName').value.trim(), colors: state.colors };
   for (const k of CHECKS) o[k] = $(k).checked;
   o.credit = o.stamp ? CREDIT : '';
   return Object.assign(o, over);
@@ -334,7 +334,7 @@ function syncColors() { $$('.swatch').forEach(b => b.setAttribute('aria-pressed'
 let timer;
 function refresh(full) { clearTimeout(timer); timer = setTimeout(() => { save_(); render(full); }, 350); }
 for (const id of ['name', 'title', 'extraName', 'unitWord', 'fontPt', 'coordPt']) $(id).addEventListener('input', () => refresh('keep'));
-for (const id of ['font', 'arrow', 'decimal', 'order', 'pair', ...CHECKS]) $(id).addEventListener('change', () => refresh('keep'));
+for (const id of ['font', 'haloColor', 'haloW', 'arrow', 'decimal', 'order', 'pair', ...CHECKS]) $(id).addEventListener('change', () => refresh('keep'));
 for (const id of ['points', 'pointsName', 'ptShape', 'ptColor', 'ptSize', 'ptBox']) $(id).addEventListener('input', () => { state.input = null; status(''); refresh('keep'); });
 $('layout').onchange = $('width').onchange = () => refresh();
 for (const [id, k] of Object.entries(COLOR)) $(id).oninput = e => { state.colors[k] = e.target.value; refresh('keep'); };

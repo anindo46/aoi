@@ -34,7 +34,7 @@ function draw(ctx, scene, k) {
         ctx.scale(it.size / 100, it.size / 100);
         ctx.font = window.MapMaker.fontCss({ bold: it.bold, italic: it.italic, serif: scene.serif }, 100);
         ctx.textAlign = it.anchor === 'middle' ? 'center' : 'left';
-        if (it.halo) { ctx.strokeStyle = it.halo; ctx.lineWidth = 26; ctx.strokeText(it.s, 0, 0); }
+        if (it.halo) { ctx.strokeStyle = it.halo; ctx.lineWidth = 100 * (it.haloW || 0.26); ctx.strokeText(it.s, 0, 0); }
         ctx.fillStyle = it.fill; ctx.fillText(it.s, 0, 0); ctx.restore();
       }
     }
@@ -114,7 +114,7 @@ function svg(scene) {
     const at = `x="${n2(it.x)}" y="${n2(it.y)}" font-size="${n2(it.size)}"` + (it.anchor === 'middle' ? ' text-anchor="middle"' : '') +
       (it.bold ? ' font-weight="bold"' : '') + (it.italic ? ' font-style="italic"' : '') + (it.rot ? ` transform="rotate(${it.rot} ${n2(it.x)} ${n2(it.y)})"` : '');
     /* halo as a separate element so that Illustrator / Inkscape show it correctly */
-    return (it.halo ? `<text ${at} fill="none" stroke="${it.halo}" stroke-width="${n2(it.size * 0.26)}" stroke-linejoin="round">${esc(it.s)}</text>\n` : '') +
+    return (it.halo ? `<text ${at} fill="none" stroke="${it.halo}" stroke-width="${n2(it.size * (it.haloW || 0.26))}" stroke-linejoin="round">${esc(it.s)}</text>\n` : '') +
       `<text ${at} fill="${it.fill}">${esc(it.s)}</text>`;
   }).join('\n') + '\n';
   const body = walk(scene.items);
@@ -178,7 +178,7 @@ async function pdf(scene) {
         const a = -(it.rot || 0) * Math.PI / 180, cos = Math.cos(a), sin = Math.sin(a), shift = it.anchor === 'middle' ? w * size / 2000 : 0;
         const x = X(it.x) - cos * shift, y = Y(it.y) - sin * shift;
         const tm = `${cos.toFixed(4)} ${sin.toFixed(4)} ${(-sin).toFixed(4)} ${cos.toFixed(4)} ${f(x)} ${f(y)} Tm`;
-        if (it.halo) ops.push('q', rgb(it.halo) + ' RG', f(size * 0.26) + ' w', 'BT', `/${F.name} ${f(size)} Tf`, '1 Tr', tm, `<${code}> Tj`, 'ET', 'Q');
+        if (it.halo) ops.push('q', rgb(it.halo) + ' RG', f(size * (it.haloW || 0.26)) + ' w', 'BT', `/${F.name} ${f(size)} Tf`, '1 Tr', tm, `<${code}> Tj`, 'ET', 'Q');
         ops.push('q', rgb(it.fill) + ' rg', 'BT', `/${F.name} ${f(size)} Tf`, '0 Tr', tm, `<${code}> Tj`, 'ET', 'Q');
       }
     }
