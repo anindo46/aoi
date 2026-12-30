@@ -389,5 +389,94 @@ try {
   } catch (e) { fail(e); }
 })();
 </script>
+<script>
+/* গ্রাম ও মৌজা (BBS census 2022): data/vill, data/mauza থেকে জেলা ধরে load */
+(function () {
+  var box = document.createElement('details'); box.className = 'vm smBtn';
+  box.innerHTML = '<summary>🏘️ গ্রাম / মৌজা (2022)</summary>' +
+    '<label>ধরন <select id="vmL"><option value="vill">গ্রাম (Village)</option><option value="mauza">মৌজা (Mauza)</option></select></label>' +
+    '<label>জেলা <select id="vmD"><option value="">জেলা বাছুন</option></select></label>' +
+    '<label>উপজেলা / থানা <select id="vmU" disabled></select></label>' +
+    '<label>ইউনিয়ন / পৌরসভা <select id="vmN" disabled></select></label>' +
+    '<label>নাম খুঁজুন <input id="vmQ" type="search"></label>' +
+    '<select id="vmS" multiple size="8"></select>' +
+    '<button type="button" id="vmAll">তালিকার সব বাছুন</button> <button type="button" id="vmAdd">ম্যাপে দেখান</button>' +
+    '<p id="vmMsg" role="status">এক বা একাধিক নাম বাছুন।</p>';
+  document.getElementById('tab-name').appendChild(box);
+  var $ = function (i) { return document.getElementById(i); }, rows = [], cache = {}, chosen = new Set(), token = 0;
+  ["Bagerhat", "Bandarban", "Barguna", "Barishal", "Bhola", "Bogura", "Brahmanbaria", "Chandpur", "Chapainababganj", "Chattogram", "Chuadanga", "Cox's Bazar", "Cumilla", "Dhaka", "Dinajpur", "Faridpur", "Feni", "Gaibandha", "Gazipur", "Gopalganj", "Habiganj", "Jamalpur", "Jashore", "Jhalokati", "Jhenaidah", "Joypurhat", "Khagrachhari", "Khulna", "Kishoreganj", "Kurigram", "Kushtia", "Lakshmipur", "Lalmonirhat", "Madaripur", "Magura", "Manikganj", "Meherpur", "Moulvibazar", "Munshiganj", "Mymensingh", "Naogaon", "Narail", "Narayanganj", "Narsingdi", "Natore", "Netrakona", "Nilphamari", "Noakhali", "Pabna", "Panchagarh", "Patuakhali", "Pirojpur", "Rajbari", "Rajshahi", "Rangamati", "Rangpur", "Satkhira", "Shariatpur", "Sherpur", "Sirajganj", "Sunamganj", "Sylhet", "Tangail", "Thakurgaon"].forEach(function (d) { $('vmD').add(new Option(d, d)); });
+
+  function fill(sel, values, first) {
+    sel.length = 0; sel.add(new Option(first, ''));
+    Array.from(new Set(values)).forEach(function (v) { sel.add(new Option(v || '(নাম নেই)', '=' + v)); });
+    sel.disabled = !values.length;
+  }
+  function inArea(r) {
+    var u = $('vmU').value, n = $('vmN').value;
+    return u && r[0] === u.slice(1) && (!n || r[1] === n.slice(1));
+  }
+  function list() {
+    var q = $('vmQ').value.trim().toLowerCase(), l = $('vmS'); l.length = 0;
+    rows.forEach(function (r, i) {
+      if (!inArea(r) || (q && r[2].toLowerCase().indexOf(q) < 0)) return;
+      var o = new Option(r[2] + ($('vmN').value ? '' : ', ' + r[1]), i); o.selected = chosen.has(i); l.add(o);
+    });
+  }
+  async function load() {
+    var d = $('vmD').value, key = $('vmL').value + '/' + d, my = ++token;
+    rows = []; chosen.clear(); fill($('vmU'), [], 'উপজেলা বাছুন'); fill($('vmN'), [], 'সব'); list();
+    if (!d) return;
+    $('vmMsg').textContent = 'Load হচ্ছে…';
+    try {
+      if (!cache[key]) {
+        var res = await fetch('data/' + $('vmL').value + '/' + encodeURIComponent(d) + '.json');
+        if (!res.ok) throw new Error(res.status);
+        cache[key] = await res.json();
+      }
+      if (my !== token) return;
+      rows = cache[key];
+      fill($('vmU'), rows.map(function (r) { return r[0]; }), 'উপজেলা বাছুন');
+      $('vmMsg').textContent = 'এবার উপজেলা বাছুন।';
+    } catch (e) { if (my === token) $('vmMsg').textContent = 'Data load হয়নি। data ফোল্ডার upload হয়েছে কি না দেখুন।'; }
+  }
+  $('vmL').onchange = $('vmD').onchange = load;
+  $('vmU').onchange = function () {
+    chosen.clear();
+    fill($('vmN'), rows.filter(function (r) { return r[0] === $('vmU').value.slice(1); }).map(function (r) { return r[1]; }), 'সব');
+    list();
+    $('vmMsg').textContent = 'এক বা একাধিক নাম বাছুন।';
+  };
+  $('vmN').onchange = function () { chosen.clear(); list(); $('vmMsg').textContent = 'এক বা একাধিক নাম বাছুন।'; };
+  $('vmQ').oninput = list;
+  $('vmS').onchange = function () {
+    Array.from($('vmS').options).forEach(function (o) { chosen[o.selected ? 'add' : 'delete'](+o.value); });
+    $('vmMsg').textContent = chosen.size + ' টি বাছাই করা';
+  };
+  $('vmAll').onclick = function () { Array.from($('vmS').options).forEach(function (o) { o.selected = true; }); $('vmS').onchange(); };
+  $('vmAdd').onclick = function () {
+    if (!chosen.size) { $('vmMsg').textContent = 'আগে নাম বাছুন।'; return; }
+    var picked = Array.from(chosen).map(function (i) { return rows[i]; }), polys = [];
+    picked.forEach(function (r) {
+      r[4].forEach(function (p) {
+        polys.push(p.map(function (a) {
+          var x = 0, y = 0, out = [];
+          for (var i = 0; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; out.push([x / 1e5, y / 1e5]); }
+          return out;
+        }));
+      });
+    });
+    var mz = $('vmL').value === 'mauza', first = picked[0][2].replace(/ \(.*\)$/, '');
+    var name = picked.length === 1 ? first + (mz ? ' Mauza' : ' Village') : picked.length + (mz ? ' Mauzas, ' : ' Villages, ') + picked[0][0];
+    var json = JSON.stringify({ type: 'Feature', properties: { name: name }, geometry: { type: 'MultiPolygon', coordinates: polys } });
+    var dt = new DataTransfer(); dt.items.add(new File([json], name.replace(/[\\/:*?"<>|]/g, ' ') + '.geojson'));
+    var input = $('file'); input.files = dt.files; input.dispatchEvent(new Event('change'));
+    $('vmMsg').textContent = name + ' ম্যাপে পাঠানো হয়েছে।';
+  };
+})();
+</script>
+<style>
+aside details.smBtn.vm{--c:#a35a00}
+.vm label{display:block;margin-top:6px}.vm select,.vm input{width:100%;box-sizing:border-box}.vm #vmS{margin:6px 0}
+</style>
 </body>
 </html>
