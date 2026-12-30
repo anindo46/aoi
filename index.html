@@ -41,6 +41,7 @@
       <p class="by">Created by <a class="me" href="https://anindo46.github.io/portfolio/" target="_blank" rel="noopener">Anindo Paul Sourav</a> · <a href="mailto:anindo.glm@gmail.com">anindo.glm@gmail.com</a></p></div>
   </div>
   <div class="head-actions">
+    <button id="smExport" class="chip" type="button" aria-haspopup="true" aria-expanded="false" disabled title="আগে একটা এলাকা বাছাই করুন">⬇ Export</button>
     <button id="lang" class="chip" type="button">English</button>
     <button id="dark" class="chip" type="button" aria-label="Dark mode">🌙</button>
     <button id="reset" class="chip" type="button" data-en="Start over">নতুন করে</button>
@@ -268,6 +269,42 @@ try {
 } catch (e) {}
 </script>
 <script src="js/app.js?v=2"></script>
+
+<div id="smMenu" hidden>
+  <button type="button" data-go="png">PNG</button><button type="button" data-go="jpg">JPG</button><button type="button" data-go="tiff">TIFF</button>
+  <button type="button" data-go="pdf">PDF</button><button type="button" data-go="svg">SVG</button><button type="button" data-go="geojson">GeoJSON</button>
+</div>
+<style>
+header #smExport{background:#a8322a;border-color:#a8322a;color:#fff;font-weight:700}
+header #smExport:disabled{opacity:.5;cursor:not-allowed}
+#smMenu{position:absolute;z-index:60;display:grid;width:130px;padding:5px;gap:3px;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 30px #0004}
+#smMenu button{text-align:left;padding:7px 12px}
+</style>
+<script>
+/* Header-এর Export button: নিচের আসল download button-গুলোই চালায় */
+(function () {
+  var btn = document.getElementById('smExport'), menu = document.getElementById('smMenu'), result = document.getElementById('result');
+  function close() { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
+  function sync() { btn.disabled = result.hidden; btn.title = result.hidden ? 'আগে একটা এলাকা বাছাই করুন' : ''; if (result.hidden) close(); }
+  new MutationObserver(sync).observe(result, { attributes: true, attributeFilter: ['hidden'] });
+  sync();
+  btn.addEventListener('click', function () {
+    if (!menu.hidden) return close();
+    menu.hidden = false; btn.setAttribute('aria-expanded', 'true');
+    var r = btn.getBoundingClientRect();
+    menu.style.top = (r.bottom + window.scrollY + 6) + 'px';
+    menu.style.left = Math.max(8, Math.min(r.left, document.documentElement.clientWidth - menu.offsetWidth - 8)) + window.scrollX + 'px';
+  });
+  menu.addEventListener('click', function (e) {
+    var f = e.target.getAttribute('data-go');
+    if (!f) return;
+    close(); document.querySelector('#downloads [data-fmt="' + f + '"]').click();
+  });
+  document.addEventListener('click', function (e) { if (e.target !== btn && !menu.contains(e.target)) close(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+  window.addEventListener('resize', close);
+})();
+</script>
 <script>
 /* District বাছলেই ২ প্যানেল (ম্যাপে আগে কিছু যোগ করা না থাকলে) */
 (function () {
