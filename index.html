@@ -41,7 +41,6 @@
       <p class="by">Created by <a class="me" href="https://anindo46.github.io/portfolio/" target="_blank" rel="noopener">Anindo Paul Sourav</a> · <a href="mailto:anindo.glm@gmail.com">anindo.glm@gmail.com</a></p></div>
   </div>
   <div class="head-actions">
-    <button id="smExport" class="chip" type="button" aria-haspopup="true" aria-expanded="false" disabled title="আগে একটা এলাকা বাছাই করুন">⬇ Export</button>
     <button id="lang" class="chip" type="button">English</button>
     <button id="dark" class="chip" type="button" aria-label="Dark mode">🌙</button>
     <button id="reset" class="chip" type="button" data-en="Start over">নতুন করে</button>
@@ -209,6 +208,7 @@
       </div>
       <div class="card toolbar" id="downloads">
         <label>DPI <select id="dpi"><option>300</option><option selected>600</option><option>800</option><option>1000</option><option>1200</option></select></label>
+        <button id="smExport" type="button" aria-haspopup="true" aria-expanded="false" disabled>⬇ Export</button>
         <button data-fmt="png" class="primary">⬇ PNG</button><button data-fmt="jpg">JPG</button><button data-fmt="tiff">TIFF</button><button data-fmt="pdf">PDF</button><button data-fmt="svg">SVG</button><button data-fmt="geojson">GeoJSON</button>
         <span id="size" class="muted"></span>
       </div>
@@ -275,13 +275,13 @@ try {
   <button type="button" data-go="pdf">PDF</button><button type="button" data-go="svg">SVG</button><button type="button" data-go="geojson">GeoJSON</button>
 </div>
 <style>
-header #smExport{background:#a8322a;border-color:#a8322a;color:#fff;font-weight:700}
-header #smExport:disabled{opacity:.5;cursor:not-allowed}
+#downloads #smExport{background:#a8322a;border-color:#a8322a;color:#fff;font-weight:700}
+#downloads #smExport:disabled{opacity:.5;cursor:not-allowed}
 #smMenu{position:absolute;z-index:60;display:grid;width:130px;padding:5px;gap:3px;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 30px #0004}
 #smMenu button{text-align:left;padding:7px 12px}
 </style>
 <script>
-/* Header-এর Export button: নিচের আসল download button-গুলোই চালায় */
+/* DPI-র পাশের Export button: নিচের আসল download button-গুলোই চালায় */
 (function () {
   var btn = document.getElementById('smExport'), menu = document.getElementById('smMenu'), result = document.getElementById('result');
   function close() { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
