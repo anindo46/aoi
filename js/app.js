@@ -254,7 +254,11 @@ function paint() {
 function applyZoom() {
   const s = state.scene; if (!s) return;
   const box = document.querySelector('.preview'), avail = box.clientWidth - 24;
-  const fit = Math.min(avail, s.w * 5, window.innerHeight * 0.75 * s.w / s.h);
+  /* desktop-এ toolbar সহ পুরো map screen-এ ধরে */
+  const wide = window.matchMedia('(min-width: 901px)').matches;
+  const room = wide ? Math.max(260, window.innerHeight - $('downloads').offsetHeight - 120) : window.innerHeight * 0.75;
+  box.style.maxHeight = wide ? room + 24 + 'px' : '';
+  const fit = Math.min(avail, s.w * 5, room * s.w / s.h);
   const c = $('preview'), css = Math.max(120, fit) * state.zoom;
   c.style.width = css + 'px';
   /* screen-এর আসল pixel অনুযায়ী আঁকা, যাতে preview ঝাপসা না হয় (memory limit সহ) */
