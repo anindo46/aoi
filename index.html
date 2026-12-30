@@ -52,12 +52,12 @@
     <section>
       <h3><b>1</b> <span data-en="Choose study area">Study area বাছাই করুন</span></h3>
       <div class="tabs" role="tablist">
-        <button type="button" data-tab="file" class="on" data-en="📁 Shapefile">📁 Shapefile</button>
-        <button type="button" data-tab="name" data-en="🔎 Manual">🔎 Manual</button>
+        <button type="button" data-tab="name" class="on" data-en="🔎 Manual">🔎 Manual</button>
+        <button type="button" data-tab="file" data-en="📁 Shapefile">📁 Shapefile</button>
         <button type="button" data-tab="village" data-en="🏡 Village">🏡 গ্রাম</button>
       </div>
 
-      <div class="tab" id="tab-name" hidden>
+      <div class="tab" id="tab-name">
         <div class="search">
           <input id="q" autocomplete="off" placeholder="Savar, Keraniganj, সাভার..." aria-label="Search area">
           <ul id="hits" hidden></ul>
@@ -90,7 +90,7 @@
         <button type="button" id="vApply" class="primary" data-en="Make village map">গ্রামের ম্যাপ বানান</button>
       </div>
 
-      <div class="tab" id="tab-file">
+      <div class="tab" id="tab-file" hidden>
         <label class="drop" id="drop">
           <input type="file" id="file" multiple accept=".zip,.shp,.dbf,.prj,.cpg,.shx,.geojson,.json,.kml">
           <strong data-en="Drop ZIP, GeoJSON or KML here">ZIP, GeoJSON বা KML এখানে দিন</strong>
@@ -136,7 +136,7 @@
         <label><input type="checkbox" id="stamp"> <span data-en="Credit on figure">ছবিতে ক্রেডিট</span></label>
       </div>
       <div class="outline">
-        <label class="check"><input type="checkbox" id="halo" checked> <span>Label outline on panel (a)</span></label>
+        <label class="check"><input type="checkbox" id="halo"> <span>Label outline on panel (a)</span></label>
         <div class="two">
           <label>Outline colour<input type="color" id="haloColor" value="#ffffff"></label>
           <label>Outline thickness<select id="haloW"><option value="0.14">Thin</option><option value="0.26" selected>Medium</option><option value="0.42">Thick</option></select></label>
@@ -257,7 +257,17 @@
 <script src="js/geo.js"></script>
 <script src="js/map.js"></script>
 <script src="js/export.js"></script>
-<script src="js/app.js"></script>
+<script>
+/* আগে save হওয়া "Label outline" একবারের জন্য বন্ধ করা */
+try {
+  if (!localStorage.getItem('studymap.haloOff')) {
+    var w = JSON.parse(localStorage.getItem('studymap.work3'));
+    if (w && w.checks) { w.checks.halo = false; localStorage.setItem('studymap.work3', JSON.stringify(w)); }
+    localStorage.setItem('studymap.haloOff', '1');
+  }
+} catch (e) {}
+</script>
+<script src="js/app.js?v=2"></script>
 <script>
 /* District বাছলেই ২ প্যানেল (ম্যাপে আগে কিছু যোগ করা না থাকলে) */
 (function () {
