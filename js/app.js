@@ -238,9 +238,8 @@ function options(over) {
 const designOptions = d => ({ layout: d.layout, width: LAYOUTS[d.layout].width });
 function paint() {
   const s = state.scene = compose(input(), options());
-  const c = $('preview'), k = Math.min(11, 2400 / Math.max(s.w, s.h));
-  c.width = Math.round(s.w * k); c.height = Math.round(s.h * k);
-  window.Export.draw(c.getContext('2d'), s, k); applyZoom();
+  const c = $('preview');
+  applyZoom();
   c.classList.remove('reveal'); void c.offsetWidth; c.classList.add('reveal');
   $('caption').textContent = s.caption;
   const i = s.info, b = i.bbox.map(v => v.toFixed(5));
@@ -254,7 +253,14 @@ function applyZoom() {
   const s = state.scene; if (!s) return;
   const box = document.querySelector('.preview'), avail = box.clientWidth - 24;
   const fit = Math.min(avail, s.w * 5, window.innerHeight * 0.75 * s.w / s.h);
-  $('preview').style.width = Math.max(120, fit) * state.zoom + 'px';
+  const c = $('preview'), css = Math.max(120, fit) * state.zoom;
+  c.style.width = css + 'px';
+  /* screen-এর আসল pixel অনুযায়ী আঁকা, যাতে preview ঝাপসা না হয় (memory limit সহ) */
+  const k = Math.min(css * Math.max(window.devicePixelRatio || 1, 2) / s.w, 4096 / Math.max(s.w, s.h));
+  const w = Math.round(s.w * k), h = Math.round(s.h * k);
+  if (c.drawn === s && c.width === w && c.height === h) return;
+  c.width = w; c.height = h; c.drawn = s;
+  window.Export.draw(c.getContext('2d'), s, k);
 }
 $('zIn').onclick = () => { state.zoom = Math.min(4, state.zoom * 1.35); applyZoom(); };
 $('zOut').onclick = () => { state.zoom = Math.max(0.5, state.zoom / 1.35); applyZoom(); };
