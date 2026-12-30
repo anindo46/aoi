@@ -433,7 +433,7 @@ function compose(input, o) {
   const F = o.fontPt * 25.4 / 72, W = o.width;
   o = Object.assign({}, o, { fs: F, serif: o.font === 'serif' });
   const asp = (my(aoi.bb[3]) - my(aoi.bb[1])) / Math.max(mx(aoi.bb[2]) - mx(aoi.bb[0]), 1e-9);
-  const count = LAYOUTS[o.layout].n, ctx = loc.mode === 'world' ? 'b' : (o.pair === 'c' ? 'c' : 'b');
+  const count = LAYOUTS[o.layout].n, multi = input.multi && input.multi.length === count ? input.multi : null, ctx = loc.mode === 'world' || multi ? 'b' : (o.pair === 'c' ? 'c' : 'b');
   let { P, H } = layout(o.layout, W, F, asp, o.title, ctx, o.coordPt * 25.4 / 72);
   const figH = H; if (o.credit) H += F * 1.7;
   const items = [rect(0, 0, W, H, { fill: '#ffffff' })];
@@ -442,7 +442,7 @@ function compose(input, o) {
   const landStyle = { fill: T.land, stroke: T.border, sw: 0.15 };
   if (o.borderless && aoi.parts) aoiStyle.stroke = null;
   const present = ['a', 'b', 'c'].filter(k => P[k]);
-  const seq = o.order === 'wide' ? present.slice().reverse() : present;
+  const seq = o.order === 'wide' && !multi ? present.slice().reverse() : present;
   const names = {}; seq.forEach((k, i) => names[k] = '(' + 'abc'[i] + ')');
   const countryName = loc.country.n;
   const unitName = loc.parents.map(f => f.n).join(', ');
@@ -465,7 +465,8 @@ function compose(input, o) {
   };
   const furniture = (k, rows, extraItems) => v => {
     const list = [];
-    const first = k === 'a' || !o.compact;
+    const legendKey = (multi && present[multi.findIndex(m => m.detail)]) || 'a';
+    const first = k === legendKey || !o.compact;
     if (o.legend && first) list.push([legend(o, rows), ['bl', 'br']]);
     if (o.scale) list.push([scaleBar(o, v), ['br', 'bl']]);
     if (o.north && first) list.push([northArrow(o), k === 'c' ? ['ml', 'bl', 'tr'] : ['tr', 'tl']]);
@@ -473,14 +474,17 @@ function compose(input, o) {
   };
   const drawPlaced = fit => fit.placed.flatMap(([item, r]) => item.draw(r.x, r.y));
 
-  /* panel a: study area */
-  {
-    const k = 'a', rows = [{ label: o.name, style: aoiStyle }];
+  /* study area panel: (a) normally, any panel in custom mode */
+  const detail = k => {
+    const rows = [{ label: o.name, style: aoiStyle }];
     const pts = input.points || [];
     pts.forEach(p => { if (!rows.some(r => r.label === p.group && r.marker && r.marker.shape === p.marker.shape && r.marker.fill === p.marker.fill)) rows.push({ label: p.group, marker: p.marker }); });
     const around = o.context ? (input.around || []) : [], sub = o.subunits ? (input.sub || []) : [];
     if (around.length) rows.push({ label: 'Surrounding area', style: landStyle });
-    if (o.compact) {
+    if (o.compact && multi) multi.filter(m => !m.detail).forEach(m => {
+      if (!rows.some(r => r.label === m.label)) rows.push({ label: m.label, style: m.level === 'country' ? Object.assign({}, landStyle, { stroke: '#4d4a44' }) : unitStyle });
+    });
+    if (o.compact && !multi) {
       /* one legend for the whole figure: add the classes used by the other panels */
       const add = (label, style) => { if (!rows.some(r => r.label === label)) rows.push({ label, style }); };
       if (loc.mode === 'world') { if (P.b || P.c) add(countryName, unitStyle); }
@@ -491,12 +495,12 @@ function compose(input, o) {
       if (P.b && input.extra) add(o.extraName || input.extra.n, { fill: T.extra, stroke: '#ffffff', sw: 0.15 });
     }
     const tw = textWidth(o.name, F * 2, { bold: true, serif: o.serif });
-    const title = o.panelTitle && tw < P.a.w * 0.8 ? [[{ w: tw + 2, h: F * 2.6,
+    const title = o.panelTitle && tw < P[k].w * 0.8 ? [[{ w: tw + 2, h: F * 2.6,
       draw(x, y) { return [text(x + this.w / 2, y + F * 1.9, o.name, F * 2, { bold: true, anchor: 'middle', halo: '#ffffff', fill: '#14222b' })]; } }, ['tc', 'tr', 'bc']]] : [];
     let bb = aoi.bb;
     if (pts.length) bb = window.Geo.merge([bb].concat(pts.map(p => [p.lon, p.lat, p.lon, p.lat])));
-    const fit = fitPanel(o, P.a, bb, [aoi], [], furniture(k, rows, title), around.length ? 1.3 : 1.1), v = fit.v;
-    const content = [rect(P.a.x, P.a.y, P.a.w, P.a.h, { fill: around.length ? T.sea : T.land })];
+    const fit = fitPanel(o, P[k], bb, [aoi], [], furniture(k, rows, title), around.length ? 1.3 : 1.1), v = fit.v;
+    const content = [rect(P[k].x, P[k].y, P[k].w, P[k].h, { fill: around.length ? T.sea : T.land })];
     around.forEach(f => content.push(poly(project(v, f), landStyle)));
     if (o.shadow) (aoi.parts || [aoi]).forEach(f => content.push(poly(project(v, f).map(r => r.map(p => [p[0] + 0.9, p[1] + 0.9])), { fill: '#c3c8cd' })));
     content.push(...aoiShape(o, v, aoi, aoiStyle));
@@ -508,7 +512,7 @@ function compose(input, o) {
       marks.push(...marker(X, Y, F * 0.45, p.marker)); taken.push({ x: X - F * 0.6, y: Y - F * 0.6, w: F * 1.2, h: F * 1.2 }); dots.push([X, Y]);
     });
     /* sample labels: nearest free spot around each point, with a leader line when it has to move away */
-    const placedBoxes = [], leads = [], leadPts = [], texts = [], B = P.a, h = F * 1.3;
+    const placedBoxes = [], leads = [], leadPts = [], texts = [], B = P[k], h = F * 1.3;
     const side = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
     const crosses = (p, q) => leads.some(([r, t]) => side(p, q, r) * side(p, q, t) < 0 && side(r, t, p) * side(r, t, q) < 0);
     const along = (p, q) => Array.from({ length: 25 }, (_, n) => [p[0] + (q[0] - p[0]) * n / 24, p[1] + (q[1] - p[1]) * n / 24]);
@@ -559,8 +563,34 @@ function compose(input, o) {
       else if (it.t === 'text') { if (!o.halo) delete it.halo; else { it.halo = o.haloColor; it.haloW = o.haloW; } }
     });
     restyle(content); restyle(over);
-    panels.a = { v, content, over };
-  }
+    panels[k] = { v, content, over };
+  };
+
+  /* custom mode: a country / division / district panel around the study area */
+  const unitPanel = (k, c) => {
+    const b = P[k], bd = c.level === 'country', f = bd ? data.bangladesh : c.f;
+    const rows = [{ label: c.label, style: bd ? { fill: T.land, stroke: T.border, sw: 0.25 } : unitStyle }];
+    if (c.mark) rows.push({ label: c.mark.label, style: unitStyle });
+    if (input.extra) rows.push({ label: o.extraName || input.extra.n, style: { fill: T.extra, stroke: '#ffffff', sw: 0.15 } });
+    rows.push({ label: o.name, style: aoiStyle });
+    const fit = fitPanel(o, b, f.bb, [aoi], [f], furniture(k, rows), 1.08), v = fit.v;
+    const content = [rect(b.x, b.y, b.w, b.h, { fill: T.sea })];
+    data.world.forEach(w => { if (w.i !== 'BGD') content.push(poly(project(v, w), { fill: '#e9e9e6', stroke: '#b5b3ad', sw: 0.12 })); });
+    content.push(poly(project(v, data.bangladesh), { fill: T.land, stroke: '#4d4a44', sw: 0.22 }));
+    if (!bd) c.peers.forEach(p => content.push(poly(project(v, p), landStyle)));
+    if (!bd) content.push(poly(project(v, f), unitStyle));
+    c.subs.forEach(p => content.push(poly(project(v, p), { stroke: bd ? T.border : T.distLine, sw: bd ? 0.12 : 0.15 })));
+    if (c.mark) content.push(poly(project(v, c.mark.f), unitStyle));
+    if (input.extra) content.push(poly(project(v, input.extra), { fill: T.extra, stroke: '#ffffff', sw: 0.15 }));
+    content.push(...aoiShape(o, v, aoi, Object.assign({}, aoiStyle, bd ? { sw: 0.25, dash: null } : {})));
+    const sq = boxAround(v, c.next.bb, 2.5);
+    content.push(rect(sq.x, sq.y, sq.w, sq.h, { stroke: T.box, sw: 0.5 }));
+    if (!bd && c.subs.length) content.push(...districtLabels(Object.assign({}, o, { neighbours: true, unitWord: '' }), v, c.subs, [], fit.taken, fit.strong));
+    panels[k] = { v, content, sq, over: [...drawPlaced(fit), ...badge(k)] };
+  };
+  if (multi) present.forEach((k, i) => multi[i].detail ? detail(k) : unitPanel(k, multi[i]));
+  else {
+  detail('a');
 
   /* panel b: district(s), or the country in world mode */
   if (P.b) {
@@ -625,8 +655,23 @@ function compose(input, o) {
     panels.c = { v, content, sq, over: [...drawPlaced(fit), ...badge('c')] };
   }
 
+  }
+
   present.forEach(k => finish(k, panels[k].v, panels[k].content, []));
-  if (o.connectors) {
+  if (o.connectors && multi) {
+    /* join each wider panel to the next closer one; skip a line that would cross a third panel */
+    const order = present.map((k, i) => ({ k, rank: multi[i].rank })).sort((p, q) => p.rank - q.rank);
+    order.slice(1).forEach((q, i) => {
+      const from = order[i].k, to = q.k;
+      if (!panels[from].sq || order[i].rank === q.rank) return;
+      const lines = connectors(panels[from].sq, P[from], P[to], T.box);
+      const crosses = lines.some(l => present.some(k => k !== from && k !== to && Array.from({ length: 60 }, (_, n) => {
+        const [p, r] = l.rings[0], x = p[0] + (r[0] - p[0]) * n / 59, y = p[1] + (r[1] - p[1]) * n / 59;
+        return has(P[k], [x, y]);
+      }).some(Boolean)));
+      if (!crosses) items.push(...lines);
+    });
+  } else if (o.connectors) {
     if (P.b) items.push(...connectors(panels.b.sq, P.b, P.a, T.box));
     if (P.c) { const to = P.b ? 'b' : 'a'; items.push(...connectors(panels.c.sq, P.c, P[to], T.box)); }
   }
@@ -636,8 +681,9 @@ function compose(input, o) {
   if (o.credit) { const c = items[items.length - 1]; c.x = W - 2 - textWidth(o.credit, F * 0.9, { italic: true, serif: o.serif }) / 2; }
 
   const desc = { a: o.name, b: unitLabel, c: loc.mode === 'world' ? 'the world' : countryName };
+  if (multi) present.forEach((k, i) => desc[k] = multi[i].detail ? o.name : multi[i].label);
   /* share of the figure covered by the study area: used to recommend a design */
-  const va = panels.a.v, p0 = va.xy(aoi.bb[0], aoi.bb[3]), p1 = va.xy(aoi.bb[2], aoi.bb[1]);
+  const va = panels[(multi && present[multi.findIndex(m => m.detail)]) || 'a'].v, p0 = va.xy(aoi.bb[0], aoi.bb[3]), p1 = va.xy(aoi.bb[2], aoi.bb[1]);
   return { w: W, h: H, items, serif: o.serif,
     caption: 'Figure 1. Location of the study area: ' + seq.map(k => (count > 1 ? names[k] + ' ' : '') + desc[k]).join('; ') + '.',
     info: { hiddenLabels, mode: loc.mode, parents: unitName, country: countryName, area: window.Geo.areaKm2(aoi), bbox: aoi.bb,
