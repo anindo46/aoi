@@ -159,15 +159,22 @@ aside details.smBtn[open]>summary{margin:0 -10px 8px;border-radius:6px 6px 0 0}
         <summary data-en="📍 Add samples">📍 Sample যোগ করুন</summary>
         <label>Point name<input id="ptName" placeholder="S1"></label>
         <div class="two"><label>Latitude<input id="ptLat" placeholder="23.8103"></label><label>Longitude<input id="ptLon" placeholder="90.4125"></label></div>
+        <label>Point-এর ধরন<select id="ptKind"><option value="">Default (নিচের Marker)</option><option value="dot,#d00000">Sampling site</option><option value="tent,#1b7f3b">Base camp</option><option value="drop,#1565c0">Water sample</option><option value="square,#8d5524">Soil sample</option><option value="hexagon,#5f6368">Rock sample</option><option value="diamond,#c77700">Sediment sample</option><option value="tridown,#00838f">Groundwater / Tube well</option><option value="cross,#111111">Borehole</option><option value="hourglass,#283593">River gauge</option><option value="pentagon,#6a1b9a">Weather station</option><option value="triangle,#795548">Outcrop</option><option value="xmark,#c62828">Landslide / Hazard</option><option value="flag,#e65100">Field station</option><option value="house,#37474f">Settlement</option><option value="star,#f9a825">School</option><option value="pin,#ad1457">Landmark</option></select></label>
+        <div id="ptOwn" hidden>
+          <label>Symbol<select id="ptOwnShape"><option value="dot">● Circle</option><option value="pin">📍 Location pin</option><option value="triangle">▲ Triangle</option><option value="tridown">▼ Triangle down</option><option value="square">■ Square</option><option value="diamond">◆ Diamond</option><option value="pentagon">⬟ Pentagon</option><option value="hexagon">⬢ Hexagon</option><option value="star">★ Star</option><option value="cross">✚ Plus</option><option value="xmark">✖ Cross</option><option value="tent">⛺ Tent (camp)</option><option value="drop">💧 Water drop</option><option value="flag">⚑ Flag</option><option value="house">⌂ House</option><option value="hourglass">⧗ Hourglass</option></select></label>
+          <label>রং<input type="color" id="ptOwnColor" value="#d00000"></label>
+          <label>Legend-এ নাম<input id="ptOwnName"></label>
+        </div>
         <button type="button" id="ptAdd" data-en="+ Add point">+ Point যোগ করুন</button>
         <label><span data-en="Or paste many, one point per line (no commas needed)">অথবা একসাথে paste করুন, প্রতি লাইনে একটা (comma লাগবে না)</span>
           <textarea id="points" rows="4" placeholder="S1 23.8103 90.4125&#10;S2 23°49'12&quot;N 90°25'12&quot;E"></textarea></label>
         <ul id="ptList"></ul>
         <label><span data-en="Legend name">Legend-এ নাম</span><input id="pointsName" value="Sampling sites"></label>
         <div class="two">
-          <label>Marker<select id="ptShape"><option value="dot">Circle</option><option value="pin">Location pin</option><option value="triangle">Triangle</option><option value="square">Square</option><option value="diamond">Diamond</option><option value="star">Star</option></select></label>
+          <label>Marker<select id="ptShape"><option value="dot">● Circle</option><option value="pin">📍 Location pin</option><option value="triangle">▲ Triangle</option><option value="tridown">▼ Triangle down</option><option value="square">■ Square</option><option value="diamond">◆ Diamond</option><option value="pentagon">⬟ Pentagon</option><option value="hexagon">⬢ Hexagon</option><option value="star">★ Star</option><option value="cross">✚ Plus</option><option value="xmark">✖ Cross</option><option value="tent">⛺ Tent (camp)</option><option value="drop">💧 Water drop</option><option value="flag">⚑ Flag</option><option value="house">⌂ House</option><option value="hourglass">⧗ Hourglass</option></select></label>
           <label>Marker size<select id="ptSize"><option value="0.8">Small</option><option value="1" selected>Medium</option><option value="1.35">Large</option></select></label>
           <label>Marker colour<input type="color" id="ptColor" value="#d00000"></label>
+          <label>নামের font<select id="ptFont"><option value="0.65">Very small</option><option value="0.8">Small</option><option value="1" selected>Normal</option><option value="1.25">Large</option></select></label>
         </div>
         <label class="check"><input type="checkbox" id="ptBox" checked> <span>Boxed labels</span></label>
       </details>
@@ -269,7 +276,7 @@ aside details.smBtn[open]>summary{margin:0 -10px 8px;border-radius:6px 6px 0 0}
 })();
 </script>
 <script src="js/geo.js"></script>
-<script src="js/map.js"></script>
+<script src="js/map.js?v=3"></script>
 <script src="js/export.js"></script>
 <script>
 /* আগে save হওয়া "Label outline" একবারের জন্য বন্ধ করা */
@@ -281,7 +288,7 @@ try {
   }
 } catch (e) {}
 </script>
-<script src="js/app.js?v=2"></script>
+<script src="js/app.js?v=3"></script>
 
 <div id="smMenu" hidden>
   <button type="button" data-go="png">PNG</button><button type="button" data-go="jpg">JPG</button><button type="button" data-go="tiff">TIFF</button>
@@ -392,8 +399,8 @@ try {
 <script>
 /* গ্রাম ও মৌজা (BBS census 2022): data/vill, data/mauza থেকে জেলা ধরে load */
 (function () {
-  var box = document.createElement('details'); box.className = 'vm smBtn';
-  box.innerHTML = '<summary>🏘️ গ্রাম / মৌজা (2022)</summary>' +
+  var box = document.createElement('div'); box.className = 'vm';
+  box.innerHTML = '<h4>🏘️ গ্রাম / মৌজা বাছাই (2022)</h4>' +
     '<label>ধরন <select id="vmL"><option value="vill">গ্রাম (Village)</option><option value="mauza">মৌজা (Mauza)</option></select></label>' +
     '<label>জেলা <select id="vmD"><option value="">জেলা বাছুন</option></select></label>' +
     '<label>উপজেলা / থানা <select id="vmU" disabled></select></label>' +
@@ -402,7 +409,10 @@ try {
     '<select id="vmS" multiple size="8"></select>' +
     '<button type="button" id="vmAll">তালিকার সব বাছুন</button> <button type="button" id="vmAdd">ম্যাপে দেখান</button>' +
     '<p id="vmMsg" role="status">এক বা একাধিক নাম বাছুন।</p>';
-  document.getElementById('tab-name').appendChild(box);
+  var tab = document.getElementById('tab-village'), old = document.createElement('details');
+  old.innerHTML = '<summary>তালিকায় না পেলে নিজে mark করুন</summary>';
+  while (tab.firstChild) old.appendChild(tab.firstChild);
+  tab.append(box, old);
   var $ = function (i) { return document.getElementById(i); }, rows = [], cache = {}, chosen = new Set(), token = 0;
   ["Bagerhat", "Bandarban", "Barguna", "Barishal", "Bhola", "Bogura", "Brahmanbaria", "Chandpur", "Chapainababganj", "Chattogram", "Chuadanga", "Cox's Bazar", "Cumilla", "Dhaka", "Dinajpur", "Faridpur", "Feni", "Gaibandha", "Gazipur", "Gopalganj", "Habiganj", "Jamalpur", "Jashore", "Jhalokati", "Jhenaidah", "Joypurhat", "Khagrachhari", "Khulna", "Kishoreganj", "Kurigram", "Kushtia", "Lakshmipur", "Lalmonirhat", "Madaripur", "Magura", "Manikganj", "Meherpur", "Moulvibazar", "Munshiganj", "Mymensingh", "Naogaon", "Narail", "Narayanganj", "Narsingdi", "Natore", "Netrakona", "Nilphamari", "Noakhali", "Pabna", "Panchagarh", "Patuakhali", "Pirojpur", "Rajbari", "Rajshahi", "Rangamati", "Rangpur", "Satkhira", "Shariatpur", "Sherpur", "Sirajganj", "Sunamganj", "Sylhet", "Tangail", "Thakurgaon"].forEach(function (d) { $('vmD').add(new Option(d, d)); });
 
@@ -455,7 +465,11 @@ try {
   $('vmAll').onclick = function () { Array.from($('vmS').options).forEach(function (o) { o.selected = true; }); $('vmS').onchange(); };
   $('vmAdd').onclick = function () {
     if (!chosen.size) { $('vmMsg').textContent = 'আগে নাম বাছুন।'; return; }
-    var picked = Array.from(chosen).map(function (i) { return rows[i]; }), polys = [];
+    var name = send(Array.from(chosen).map(function (i) { return rows[i]; }), $('vmL').value === 'mauza');
+    $('vmMsg').textContent = name + ' ম্যাপে পাঠানো হয়েছে।';
+  };
+  function send(picked, mz) {
+    var polys = [];
     picked.forEach(function (r) {
       r[4].forEach(function (p) {
         polys.push(p.map(function (a) {
@@ -465,17 +479,77 @@ try {
         }));
       });
     });
-    var mz = $('vmL').value === 'mauza', first = picked[0][2].replace(/ \(.*\)$/, '');
+    var first = picked[0][2].replace(/ \(.*\)$/, '');
     var name = picked.length === 1 ? first + (mz ? ' Mauza' : ' Village') : picked.length + (mz ? ' Mauzas, ' : ' Villages, ') + picked[0][0];
     var json = JSON.stringify({ type: 'Feature', properties: { name: name }, geometry: { type: 'MultiPolygon', coordinates: polys } });
     var dt = new DataTransfer(); dt.items.add(new File([json], name.replace(/[\\/:*?"<>|]/g, ' ') + '.geojson'));
     var input = $('file'); input.files = dt.files; input.dispatchEvent(new Event('change'));
-    $('vmMsg').textContent = name + ' ম্যাপে পাঠানো হয়েছে।';
-  };
+    return name;
+  }
+
+  /* Manual search-এ গ্রাম ও মৌজা */
+  var q = document.getElementById('q'), hits = document.createElement('div'), index, wait, run = 0;
+  hits.id = 'vmHits';
+  var host = q; while (host.parentElement.id !== 'tab-name') host = host.parentElement;
+  host.after(hits);
+  async function find() {
+    var text = q.value.trim().toLowerCase(), my = ++run;
+    hits.textContent = '';
+    if (text.length < 3) return;
+    hits.textContent = 'গ্রাম / মৌজা খোঁজা হচ্ছে…';
+    try {
+      if (!index) index = fetch('data/vsearch.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (j) { return { d: j.d, r: j.r.split('\n').map(function (l) { var a = l.split('\t'); a.push(a[0].toLowerCase()); return a; }) }; });
+      var x = await index;
+      if (my !== run) return;
+      var a = [], b = [];
+      for (var i = 0; i < x.r.length && a.length < 25; i++) {
+        var at = x.r[i][5].indexOf(text);
+        if (at === 0) a.push(x.r[i]); else if (at > 0 && b.length < 25) b.push(x.r[i]);
+      }
+      var list = a.concat(b).slice(0, 25);
+      hits.textContent = list.length ? '' : 'এই নামে গ্রাম বা মৌজা নেই।';
+      list.forEach(function (r) {
+        var el = document.createElement('button'), mz = r[1] === '1';
+        el.type = 'button';
+        el.onmousedown = function (ev) { ev.preventDefault(); };
+        el.textContent = (mz ? 'মৌজা: ' : 'গ্রাম: ') + r[0] + ', ' + r[4] + ', ' + x.d[r[2]];
+        el.onclick = async function () {
+          var key = (mz ? 'mauza' : 'vill') + '/' + x.d[r[2]], my2 = ++run;
+          try {
+            if (!cache[key]) {
+              var res = await fetch('data/' + (mz ? 'mauza' : 'vill') + '/' + encodeURIComponent(x.d[r[2]]) + '.json');
+              if (!res.ok) throw new Error(res.status);
+              cache[key] = await res.json();
+            }
+            if (my2 !== run) return;
+            send([cache[key][+r[3]]], mz); hits.textContent = ''; q.value = '';
+          } catch (e) { el.textContent = 'Load হয়নি, আবার চাপুন'; }
+        };
+        hits.appendChild(el);
+      });
+    } catch (e) { index = null; if (my === run) hits.textContent = 'vsearch.json পাওয়া যায়নি।'; }
+  }
+  q.addEventListener('input', function () { clearTimeout(wait); run++; wait = setTimeout(find, 300); });
+  q.addEventListener('keydown', function (e) { if (e.key === 'Enter') { clearTimeout(wait); find(); } });
+})();
+
+/* Sample-এর ধরন বাছলে symbol, রং ও নাম বসে */
+(function () {
+  var k = document.getElementById('ptKind');
+  k.addEventListener('change', function () {
+    var v = k.value.split(',');
+    document.getElementById('ptOwn').hidden = !k.value;
+    if (!k.value) return;
+    document.getElementById('ptOwnShape').value = v[0];
+    document.getElementById('ptOwnColor').value = v[1];
+    document.getElementById('ptOwnName').value = k.options[k.selectedIndex].text;
+  });
 })();
 </script>
 <style>
 aside details.smBtn.vm{--c:#a35a00}
+#tab-name .search ul{position:static}#vmHits{display:grid;gap:3px;max-height:260px;overflow:auto;margin:4px 0;font-size:13px}#vmHits button{text-align:left;padding:6px 10px}#ptOwn{padding:8px;margin:6px 0;border:1px dashed #0b7a53;border-radius:8px}#ptOwn[hidden]{display:none}
 .vm label{display:block;margin-top:6px}.vm select,.vm input{width:100%;box-sizing:border-box}.vm #vmS{margin:6px 0}
 </style>
 </body>
