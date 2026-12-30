@@ -28,6 +28,21 @@ aside details.smBtn>summary:hover{filter:brightness(1.12)}
 aside details.smBtn>summary:focus-visible{outline:3px solid #f2b84b;outline-offset:2px}
 aside details.smBtn[open]{border-color:var(--c);padding:0 10px 10px}
 aside details.smBtn[open]>summary{margin:0 -10px 8px;border-radius:6px 6px 0 0}
+#tab-custom .cu-h{margin:14px 0 6px;font-weight:700}
+#tab-custom [hidden]{display:none!important}
+.cu-chips{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+aside section .cu-chips button{width:100%;margin:0;padding:9px 4px;border:2px solid var(--line);border-radius:8px;background:var(--card);color:inherit;font-size:13px;cursor:pointer}
+aside section .cu-chips button[aria-pressed=true]{background:#0f766e;border-color:#0f766e;color:#fff;font-weight:700}
+aside section .cu-chips button:disabled{opacity:.45;cursor:not-allowed}
+.cu-edit{margin-top:10px;padding:10px;border:2px solid #0f766e;border-radius:10px}
+.cu-edit canvas{width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:8px;touch-action:manipulation;cursor:crosshair}
+.cu-row{display:flex;gap:6px;margin:6px 0}
+#tab-custom .cu-row button{flex:1!important;width:auto!important;margin:0!important}
+.cu-err{color:#c1121f;margin:6px 0;font-size:13px}
+.cu-list{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.cu-list li{display:flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid var(--line);border-radius:8px}
+.cu-list li span{flex:1;min-width:0;overflow-wrap:anywhere}
+#tab-custom .cu-list button{flex:0 0 36px!important;width:36px!important;min-width:0;margin:0!important;padding:4px 0!important}
 </style>
 </head>
 <body>
@@ -66,25 +81,32 @@ aside details.smBtn[open]>summary{margin:0 -10px 8px;border-radius:6px 6px 0 0}
       <h3><b>1</b> <span data-en="Choose study area">Study area বাছাই করুন</span></h3>
       <div class="tabs" role="tablist">
         <button type="button" data-tab="name" class="on" data-en="🔎 Manual">🔎 Manual</button>
-        <button type="button" data-tab="custom" data-en="🧩 Custom">🧩 Custom</button>
         <button type="button" data-tab="file" data-en="📁 Shapefile">📁 Shapefile</button>
         <button type="button" data-tab="village" data-en="🏡 Village">🏡 গ্রাম</button>
+        <button type="button" data-tab="custom" data-en="🧩 Custom">🧩 Custom</button>
       </div>
 
       <div class="tab" id="tab-custom" hidden>
-        <p class="hint" data-en="Pick the place, then choose what each panel shows.">জায়গা বাছুন, তারপর কোন প্যানেলে কী থাকবে ঠিক করুন।</p>
+        <p class="cu-h" data-en="1. Choose the place">১. জায়গা বাছুন</p>
         <label><span data-en="Division">বিভাগ</span><select id="cuDiv"></select></label>
-        <label><span data-en="District (optional)">জেলা (ইচ্ছা হলে)</span><select id="cuDist"></select></label>
-        <label><span data-en="Upazila / Thana (optional)">উপজেলা / থানা (ইচ্ছা হলে)</span><select id="cuUpa"></select></label>
+        <label><span data-en="District">জেলা</span><select id="cuDist"></select></label>
+        <label><span data-en="Upazila / Thana">উপজেলা / থানা</span><select id="cuUpa"></select></label>
         <div id="cuMore" hidden>
-          <p class="hint" data-en="How many panels?">কয়টা প্যানেল?</p>
-          <div class="seg" id="cuCount">
-            <button type="button" data-c="1"><i class="p1"></i><span>1</span></button>
-            <button type="button" data-c="2"><i class="p2"></i><span>2</span></button>
-            <button type="button" data-c="3"><i class="p3"></i><span>3</span></button>
+          <p class="cu-h" data-en="2. Tap the maps you want (up to 3)">২. যে ম্যাপ চান তাতে ট্যাপ করুন (সর্বোচ্চ ৩টা)</p>
+          <div id="cuChips" class="cu-chips"></div>
+          <div id="cuEdit" class="cu-edit" hidden>
+            <label><span id="cuNameLbl"></span><input id="cuName" autocomplete="off"></label>
+            <p class="hint" id="cuHint"></p>
+            <canvas id="cuPad" width="600" height="480" aria-label="Tap to draw the boundary"></canvas>
+            <div class="cu-row"><button type="button" id="cuUndo" data-en="↶ Undo">↶ আগেরটা মুছুন</button><button type="button" id="cuClear" data-en="Clear">সব মুছুন</button></div>
+            <label id="cuRadRow"><span data-en="Circle radius (km), for a single tap">বৃত্তের ব্যাসার্ধ (km), ১টা ট্যাপের জন্য</span><input type="number" id="cuRad" min="0.1" max="20" step="0.1" value="0.8"></label>
+            <label><span data-en="Or upload a boundary file (zip, shp, geojson, kml)">অথবা সীমানার ফাইল দিন (zip, shp, geojson, kml)</span><input type="file" id="cuFile" multiple accept=".zip,.shp,.dbf,.prj,.cpg,.shx,.geojson,.json,.kml"></label>
+            <p class="cu-err" id="cuErr" role="alert"></p>
+            <button type="button" id="cuSave" class="primary" data-en="Add to map">ম্যাপে যোগ করুন</button>
+            <div class="cu-row"><button type="button" id="cuCancel" data-en="Close">বন্ধ করুন</button><button type="button" id="cuDel" data-en="Delete this boundary">এই সীমানা মুছুন</button></div>
           </div>
-          <div id="cuRows"></div>
-          <p class="hint" data-en="Change colours, design and size in the steps below.">রং, ডিজাইন আর সাইজ নিচের ধাপগুলো থেকে বদলান।</p>
+          <p class="cu-h" data-en="3. Panel order">৩. প্যানেলের ক্রম</p>
+          <ol id="cuRows" class="cu-list"></ol>
         </div>
       </div>
 
@@ -330,7 +352,7 @@ try {
   }
 } catch (e) {}
 </script>
-<script src="js/app.js?v=7"></script>
+<script src="js/app.js?v=8"></script>
 
 <div id="smMenu" hidden>
   <button type="button" data-go="png">PNG</button><button type="button" data-go="jpg">JPG</button><button type="button" data-go="tiff">TIFF</button>
