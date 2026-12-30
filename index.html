@@ -237,9 +237,97 @@
 <script src="data/unions.js"></script>
 <script src="data/bn.js"></script>
 <script src="data/fonts.js"></script>
+<script>
+/* BBS adm4 অনুযায়ী ভুল upazila/district tag ঠিক করা */
+(function () {
+  var g = window.GEO || {};
+  (g.upazilas || []).forEach(function (o) {
+    if (o.n === 'Companiganj' && /^(Chittagong|Chattogram)$/.test(o.d)) o.d = 'Noakhali';
+  });
+  var fix = { 'Dighinala|Rangamati': ['Baghaichari', 'Rangamati'], 'Subarnachar|Lakshmipur': ['Ramgati', 'Lakshmipur'],
+    'Naniarchar|Khagrachhari': ['Mohalchari', 'Khagrachhari'], 'Rajasthali|Bandarban': ['Bandarban Sadar', 'Bandarban'],
+    'Sreepur|Rajbari': ['Kalukhali', 'Rajbari'] };
+  (g.unions || []).forEach(function (o) {
+    var f = fix[o.u + '|' + o.d];
+    if (f) { o.u = f[0]; o.d = f[1]; }
+    else if (o.u === 'Hatia') o.d = 'Noakhali';
+  });
+})();
+</script>
 <script src="js/geo.js"></script>
 <script src="js/map.js"></script>
 <script src="js/export.js"></script>
 <script src="js/app.js"></script>
+<script>
+/* District বাছলেই ২ প্যানেল (ম্যাপে আগে কিছু যোগ করা না থাকলে) */
+(function () {
+  var d = document.getElementById('selD'), u = document.getElementById('selU'), pair = document.getElementById('pair');
+  function panels(n) {
+    if (document.querySelector('#chips .areachip')) return;
+    document.querySelector('#panels [data-n="' + n + '"]').click();
+    if (n === 2) { pair.value = 'c'; pair.dispatchEvent(new Event('change')); }
+  }
+  d.addEventListener('change', function () { panels(d.value ? 2 : 3); });
+  u.addEventListener('change', function () { panels(u.value ? 3 : 2); });
+})();
+</script>
+
+<div id="smStats" hidden>
+  <span title="এখন অনলাইনে"><i></i>Online <b id="smOn">–</b></span>
+  <span title="মোট ভিজিট">👁 Visit <b id="smVisit">–</b></span>
+  <span title="মোট এক্সপোর্ট">⬇ Export <b id="smExp">–</b></span>
+</div>
+<style>
+#smStats{position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:50;display:flex;gap:9px;padding:4px 10px;border-radius:999px;background:rgba(20,50,77,.92);color:#fff;font:11px/1.5 system-ui,sans-serif;pointer-events:none;white-space:nowrap}
+#smStats[hidden]{display:none}
+#smStats i{display:inline-block;width:6px;height:6px;margin-right:4px;border-radius:50%;background:#4ade80}
+@media print{#smStats{display:none}}
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+/* Real-time counter (Firebase). এটা ফেল করলেও ম্যাপের কাজ চলবে। */
+(async function () {
+  if (!window.firebase) return;
+  var id = 'aoi22-95500-default-rtdb', url = '';
+  var hosts = ['firebaseio.com', 'asia-southeast1.firebasedatabase.app', 'europe-west1.firebasedatabase.app'];
+  for (var i = 0; i < hosts.length && !url; i++) {
+    try {
+      var r = await fetch('https://' + id + '.' + hosts[i] + '/studymap/stats.json');
+      if (r.status !== 404) url = 'https://' + id + '.' + hosts[i];
+    } catch (e) { /* পরেরটা দেখো */ }
+  }
+  if (!url) return;
+  try {
+    firebase.initializeApp({ databaseURL: url });
+    var db = firebase.database(), box = document.getElementById('smStats');
+    var fail = function (e) { console.warn('stats:', e.message); };
+    var bump = function (key) {
+      return db.ref('studymap/stats/' + key).set(firebase.database.ServerValue.increment(1));
+    };
+    var show = function (el, v) { document.getElementById(el).textContent = v.toLocaleString('en-US'); box.hidden = false; };
+
+    db.ref('studymap/stats/visits').on('value', function (s) { show('smVisit', s.val() || 0); }, fail);
+    db.ref('studymap/stats/exports').on('value', function (s) { show('smExp', s.val() || 0); }, fail);
+    db.ref('studymap/online').on('value', function (s) { show('smOn', s.numChildren()); }, fail);
+
+    var me = db.ref('studymap/online').push();
+    db.ref('.info/connected').on('value', function (s) {
+      if (s.val() === true) me.onDisconnect().remove().then(function () { return me.set(true); }).catch(fail);
+    });
+
+    /* একই ট্যাবে reload করলে নতুন visit গোনা হবে না */
+    var seen = false;
+    try { seen = sessionStorage.getItem('smVisit') === '1'; } catch (e) {}
+    if (!seen) bump('visits').then(function () { try { sessionStorage.setItem('smVisit', '1'); } catch (e) {} }).catch(fail);
+
+    /* ফাইল সত্যিই ডাউনলোড হলে তবেই export গোনা হয় */
+    document.addEventListener('click', function (e) {
+      var a = e.target;
+      if (a.tagName === 'A' && a.hasAttribute('download') && a.href.indexOf('blob:') === 0) bump('exports').catch(fail);
+    }, true);
+  } catch (e) { fail(e); }
+})();
+</script>
 </body>
 </html>
