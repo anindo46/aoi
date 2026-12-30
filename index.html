@@ -66,8 +66,26 @@ aside details.smBtn[open]>summary{margin:0 -10px 8px;border-radius:6px 6px 0 0}
       <h3><b>1</b> <span data-en="Choose study area">Study area বাছাই করুন</span></h3>
       <div class="tabs" role="tablist">
         <button type="button" data-tab="name" class="on" data-en="🔎 Manual">🔎 Manual</button>
+        <button type="button" data-tab="custom" data-en="🧩 Custom">🧩 Custom</button>
         <button type="button" data-tab="file" data-en="📁 Shapefile">📁 Shapefile</button>
         <button type="button" data-tab="village" data-en="🏡 Village">🏡 গ্রাম</button>
+      </div>
+
+      <div class="tab" id="tab-custom" hidden>
+        <p class="hint" data-en="Pick the place, then choose what each panel shows.">জায়গা বাছুন, তারপর কোন প্যানেলে কী থাকবে ঠিক করুন।</p>
+        <label><span data-en="Division">বিভাগ</span><select id="cuDiv"></select></label>
+        <label><span data-en="District (optional)">জেলা (ইচ্ছা হলে)</span><select id="cuDist"></select></label>
+        <label><span data-en="Upazila / Thana (optional)">উপজেলা / থানা (ইচ্ছা হলে)</span><select id="cuUpa"></select></label>
+        <div id="cuMore" hidden>
+          <p class="hint" data-en="How many panels?">কয়টা প্যানেল?</p>
+          <div class="seg" id="cuCount">
+            <button type="button" data-c="1"><i class="p1"></i><span>1</span></button>
+            <button type="button" data-c="2"><i class="p2"></i><span>2</span></button>
+            <button type="button" data-c="3"><i class="p3"></i><span>3</span></button>
+          </div>
+          <div id="cuRows"></div>
+          <p class="hint" data-en="Change colours, design and size in the steps below.">রং, ডিজাইন আর সাইজ নিচের ধাপগুলো থেকে বদলান।</p>
+        </div>
       </div>
 
       <div class="tab" id="tab-name">
@@ -298,8 +316,9 @@ aside details.smBtn[open]>summary{margin:0 -10px 8px;border-radius:6px 6px 0 0}
   });
 })();
 </script>
+<script src="data/divisions.js"></script>
 <script src="js/geo.js"></script>
-<script src="js/map.js?v=5"></script>
+<script src="js/map.js?v=6"></script>
 <script src="js/export.js"></script>
 <script>
 /* আগে save হওয়া "Label outline" একবারের জন্য বন্ধ করা */
@@ -311,7 +330,7 @@ try {
   }
 } catch (e) {}
 </script>
-<script src="js/app.js?v=6"></script>
+<script src="js/app.js?v=7"></script>
 
 <div id="smMenu" hidden>
   <button type="button" data-go="png">PNG</button><button type="button" data-go="jpg">JPG</button><button type="button" data-go="tiff">TIFF</button>
