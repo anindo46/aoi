@@ -39,7 +39,7 @@ $('dark').onclick = () => { const on = document.documentElement.dataset.theme !=
 /* ---------- search ---------- */
 const norm = s => (s || '').normalize('NFC').toLowerCase().replace(/[^a-z0-9\u0980-\u09ff]/g, '');
 const WORDS = /\b(upazila|upozila|thana|district|zila|union)\b|উপজেলা|থানা|জেলা|ইউনিয়ন/gi;
-const index = areas.map(a => ({ a, keys: [norm(a.n), norm(a.bn), norm(a.old)].filter(Boolean) }));
+const index = areas.filter(a => a.type !== 'Union').map(a => ({ a, keys: [norm(a.n), norm(a.bn), norm(a.old)].filter(Boolean) }));
 const grams = s => { const o = new Set(); for (let i = 0; i < s.length - 1; i++) o.add(s.slice(i, i + 2)); return o; };
 function search(q) {
   const type = /upazila|upozila|উপজেলা/i.test(q) ? 'Upazila' : /thana|থানা/i.test(q) ? 'Thana' : /union|ইউনিয়ন/i.test(q) ? 'Union' : /district|zila|জেলা/i.test(q) ? 'District' : '';
@@ -85,17 +85,13 @@ function options_(sel, list, first) {
   list.slice().sort((a, b) => a.n.localeCompare(b.n)).forEach(a => sel.add(new Option(a.n + (a.type === 'Thana' ? ' (Thana)' : '') + (a.bn ? ' · ' + a.bn : ''), a.id)));
   sel.disabled = !list.length;
 }
-options_($('selD'), areas.filter(a => a.type === 'District'), '—'); options_($('selU'), [], '—'); options_($('selN'), [], '—');
+options_($('selD'), areas.filter(a => a.type === 'District'), '—'); options_($('selU'), [], '—');
 $('selD').onchange = () => {
   const d = byId.get($('selD').value);
   options_($('selU'), d ? areas.filter(a => (a.type === 'Upazila' || a.type === 'Thana') && a.d === d.n) : [], L('— পুরো জেলা —', '— whole district —'));
-  options_($('selN'), [], '—'); $('addSel').disabled = !d;
+  $('addSel').disabled = !d;
 };
-$('selU').onchange = () => {
-  const u = byId.get($('selU').value);
-  options_($('selN'), u ? areas.filter(a => a.type === 'Union' && a.u === u.n && a.d === u.d) : [], L('— পুরো উপজেলা —', '— whole upazila —'));
-};
-$('addSel').onclick = () => { const a = byId.get($('selN').value || $('selU').value || $('selD').value); if (a) add(a); };
+$('addSel').onclick = () => { const a = byId.get($('selU').value || $('selD').value); if (a) add(a); };
 
 /* ---------- selection and merging ---------- */
 function interiorPoints(f) {
@@ -398,7 +394,7 @@ for (const id of ['extra', 'custom']) $(id).onchange = async e => {
 let pickView = null;
 function pickHint() {
   const m = $('vMode').value;
-  $('pickHint').textContent = !state.picks.length ? L('আগে “Manual” ট্যাব থেকে ইউনিয়ন/উপজেলা যোগ করলে এখানে ম্যাপ আসবে।', 'Add a union or upazila first to get a map here.')
+  $('pickHint').textContent = !state.picks.length ? L('আগে “Manual” ট্যাব থেকে উপজেলা যোগ করলে এখানে ম্যাপ আসবে।', 'Add an upazila first to get a map here.')
     : m === 'draw' ? L(`গ্রামের চারপাশে পরপর ট্যাপ করুন (অন্তত ৩টা)। এখন ${state.pts.length}টা।`, `Tap around the village (at least 3 points). Now ${state.pts.length}.`)
     : L('ম্যাপে গ্রামের জায়গায় ট্যাপ করুন।', 'Tap the village location on the map.');
 }
@@ -452,7 +448,7 @@ $('vApply').onclick = () => {
     const p = latLon() || state.pts[0];
     if (!p) return status(L('ম্যাপে ট্যাপ করুন, অথবা latitude, longitude লিখুন।', 'Tap the map or type latitude, longitude.'), true);
     if (mode === 'point') {
-      if (!state.picks.length) return status(L('আগে ইউনিয়ন বা উপজেলা যোগ করুন, অথবা “আনুমানিক বৃত্ত” বেছে নিন।', 'Add a union or upazila first, or choose the circle option.'), true);
+      if (!state.picks.length) return status(L('আগে উপজেলা যোগ করুন, অথবা “আনুমানিক বৃত্ত” বেছে নিন।', 'Add an upazila first, or choose the circle option.'), true);
       if (!state.picks.some(a => G.inside(a.f, p[0], p[1]))) return status(L('পয়েন্টটা বাছাই করা এলাকার বাইরে পড়েছে।', 'That point is outside the selected area.'), true);
       v = { name, point: p };
     } else {
@@ -691,8 +687,24 @@ const points_ = (() => {
   let sure = 0;
   $('bulkClear').onclick = () => {
     if (!sure) { sure = setTimeout(() => { sure = 0; sync(); }, 4000); $('bulkClear').textContent = L('নিশ্চিত? আবার চাপুন', 'Sure? Tap again'); return; }
-    clearTimeout(sure); sure = 0; say('bulkMsg', ''); setLines(pointLines().filter(isPlace));
+    clearTimeout(sure); sure = 0; say('bulkMsg', ''); say('oneMsg', ''); setLines(pointLines().filter(isPlace));
   };
+
+  /* one sample typed by hand: same symbol, colour and legend name as the bulk ones */
+  $('oneAdd').onclick = () => {
+    const lat = $('oneLat').value.trim(), lon = $('oneLon').value.trim();
+    const p = lat && lon && readPoint(`${lat} ; ${lon}`);
+    if (!p) return say('oneMsg', L('Latitude ও longitude ঠিকমতো দিন, যেমন 23.8103 আর 90.4125', 'Enter a valid latitude and longitude, like 23.8103 and 90.4125'), true);
+    const old = pointLines(), samples = old.filter(l => !isPlace(l)), used = new Set(samples.map(l => (readLine(l) || {}).label));
+    let n = samples.length + 1;
+    while (used.has('S' + n)) n++;
+    const name = clean($('oneName').value) || 'S' + n, st = { shape: bulk.shape, fill: bulk.fill, group: clean(bulk.group) || 'Sampling sites' };
+    $('oneName').value = $('oneLat').value = $('oneLon').value = '';
+    setLines(old.concat(lineOf(p, st, $('bulkNames').checked ? 'b1' : 'b0', name)));
+    say('oneMsg', L(`“${name}” যোগ হলো।`, `"${name}" added.`) + farNote([p]));
+    $('oneName').focus();
+  };
+  for (const id of ['oneName', 'oneLat', 'oneLon']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('oneAdd').click(); } });
 
   $('placeAdd').onclick = () => {
     const p = readPoint($('placeLoc').value);
@@ -709,13 +721,17 @@ const points_ = (() => {
     const lines = pointLines(), n = lines.filter(l => !isPlace(l) && readLine(l)).length;
     $('bulkClear').hidden = !n;
     if (!sure) $('bulkClear').textContent = L(`🗑 সব sample মুছুন (${n})`, `🗑 Remove all samples (${n})`);
-    $('placeList').textContent = '';
+    $('placeList').textContent = $('sampleList').textContent = '';
+    $('sampleBox').hidden = !n;
+    $('sampleSum').textContent = L(`Sample তালিকা (${n})`, `Sample list (${n})`);
     lines.forEach((line, i) => {
-      const p = isPlace(line) && readLine(line);
+      const p = readLine(line);
       if (!p) return;
+      const place = isPlace(line);
       const x = el('button', { type: 'button', textContent: '✕', title: L('মুছুন', 'Remove') });
-      x.onclick = () => { say('placeMsg', ''); setLines(pointLines().filter((_, k) => k !== i)); };
-      $('placeList').append(el('li', {}, icon(p.shape, p.fill), el('span', { textContent: p.label || p.group }), x));
+      x.onclick = () => { say(place ? 'placeMsg' : 'oneMsg', ''); setLines(pointLines().filter((_, k) => k !== i)); };
+      $(place ? 'placeList' : 'sampleList').append(el('li', {}, icon(p.shape || $('ptShape').value, p.fill || $('ptColor').value),
+        el('span', { textContent: p.label || p.group || 'Sample' }), x));
     });
   }
   $('points').addEventListener('input', sync);
@@ -727,7 +743,7 @@ const points_ = (() => {
   return { refresh() {
     const b = pointLines().filter(l => !isPlace(l));
     $('bulkNames').checked = !b.length || !/,b0(,[^\]]*)?\]\s*$/.test(b[b.length - 1]);
-    bulk.lang(); place.lang(); say('bulkMsg', ''); say('placeMsg', ''); paintKinds(); sync();
+    bulk.lang(); place.lang(); say('bulkMsg', ''); say('oneMsg', ''); say('placeMsg', ''); paintKinds(); sync();
   } };
 })();
 restore();
