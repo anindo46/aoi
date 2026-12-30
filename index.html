@@ -156,28 +156,43 @@ aside details.smBtn[open]>summary{margin:0 -10px 8px;border-radius:6px 6px 0 0}
         </div>
       </div>
       <details class="samples smBtn">
-        <summary data-en="📍 Add samples">📍 Sample যোগ করুন</summary>
-        <label>Point name<input id="ptName" placeholder="S1"></label>
-        <div class="two"><label>Latitude<input id="ptLat" placeholder="23.8103"></label><label>Longitude<input id="ptLon" placeholder="90.4125"></label></div>
-        <label>Point-এর ধরন<select id="ptKind"><option value="">Default (নিচের Marker)</option><option value="dot,#d00000">Sampling site</option><option value="tent,#1b7f3b">Base camp</option><option value="drop,#1565c0">Water sample</option><option value="square,#8d5524">Soil sample</option><option value="hexagon,#5f6368">Rock sample</option><option value="diamond,#c77700">Sediment sample</option><option value="tridown,#00838f">Groundwater / Tube well</option><option value="cross,#111111">Borehole</option><option value="hourglass,#283593">River gauge</option><option value="pentagon,#6a1b9a">Weather station</option><option value="triangle,#795548">Outcrop</option><option value="xmark,#c62828">Landslide / Hazard</option><option value="flag,#e65100">Field station</option><option value="house,#37474f">Settlement</option><option value="star,#f9a825">School</option><option value="pin,#ad1457">Landmark</option><option value="tree,#2e7d32">Forest / Vegetation</option><option value="mountain,#6d4c41">Hill / Peak</option><option value="heart,#d32f2f">Hospital / Clinic</option><option value="bolt,#f57f17">Power station</option><option value="leaf,#558b2f">Plant sample</option><option value="fish,#0277bd">Fish / Aquatic</option><option value="shield,#1a237e">Police / Shelter</option><option value="arrow,#0d47a1">Flow direction</option><option value="octagon,#00695c">Air sample</option><option value="crown,#8e24aa">Heritage site</option><option value="boat,#01579b">Ghat / Port</option><option value="factory,#455a64">Industry</option><option value="bridge,#4e342e">Bridge</option></select></label>
-        <div id="ptOwn" hidden>
-          <label>Symbol<select id="ptOwnShape"><option value="dot">● Circle</option><option value="pin">📍 Location pin</option><option value="triangle">▲ Triangle</option><option value="tridown">▼ Triangle down</option><option value="square">■ Square</option><option value="diamond">◆ Diamond</option><option value="pentagon">⬟ Pentagon</option><option value="hexagon">⬢ Hexagon</option><option value="star">★ Star</option><option value="cross">✚ Plus</option><option value="xmark">✖ Cross</option><option value="tent">⛺ Tent (camp)</option><option value="drop">💧 Water drop</option><option value="flag">⚑ Flag</option><option value="house">⌂ House</option><option value="hourglass">⧗ Hourglass</option><option value="tree">🌳 Tree</option><option value="mountain">⛰ Mountain</option><option value="heart">♥ Heart</option><option value="bolt">⚡ Bolt</option><option value="leaf">🍃 Leaf</option><option value="fish">🐟 Fish</option><option value="shield">🛡 Shield</option><option value="arrow">⬆ Arrow</option><option value="octagon">🛑 Octagon</option><option value="crown">♛ Crown</option><option value="boat">⛵ Boat</option><option value="factory">🏭 Factory</option><option value="bridge">🌉 Bridge</option><option value="bowtie">⋈ Bowtie</option></select></label>
-          <label>রং<input type="color" id="ptOwnColor" value="#d00000"></label>
-          <label>Legend-এ নাম<input id="ptOwnName"></label>
-        </div>
-        <button type="button" id="ptAdd" data-en="+ Add point">+ Point যোগ করুন</button>
-        <label><span data-en="Or paste many, one point per line (no commas needed)">অথবা একসাথে paste করুন, প্রতি লাইনে একটা (comma লাগবে না)</span>
-          <textarea id="points" rows="4" placeholder="S1 23.8103 90.4125&#10;S2 23°49'12&quot;N 90°25'12&quot;E"></textarea></label>
-        <ul id="ptList"></ul>
-        <label><span data-en="Legend name">Legend-এ নাম</span><input id="pointsName" value="Sampling sites"></label>
+        <summary><span class="smTitle">🧪 Bulk Samples<small data-en="Many samples at once">অনেক sample একসাথে</small></span></summary>
+        <p class="smStep" data-en="1. Paste from Excel or upload a CSV">১. Excel থেকে paste করুন বা CSV দিন</p>
+        <p class="hint" data-en="One per line: name, latitude, longitude">প্রতি লাইনে: নাম, latitude, longitude</p>
+        <textarea id="bulkText" rows="6" aria-label="name, latitude, longitude" placeholder="S1, 23.8103, 90.4125&#10;S2, 23.8150, 90.4201"></textarea>
+        <label class="smFile"><span data-en="📄 Upload CSV file">📄 CSV file দিন</span><input type="file" id="bulkFile" accept=".csv,.tsv,.txt"></label>
+        <p class="smStep" data-en="2. Symbol, colour and legend name (for all)">২. সবার symbol, রং ও legend-এর নাম</p>
+        <div id="bulkStyle"></div>
+        <label class="check"><input type="checkbox" id="bulkNames" checked> <span data-en="Show sample names on map">ম্যাপে sample-এর নাম দেখাও</span></label>
+        <button type="button" id="bulkAdd" class="smGo" data-en="Put on map">ম্যাপে বসান</button>
+        <p id="bulkMsg" class="smMsg" role="status"></p>
+        <button type="button" id="bulkClear" class="smClear" hidden></button>
+      </details>
+      <details class="places smBtn">
+        <summary><span class="smTitle">📌 Add Places<small data-en="Camp, station, landmark">নিজের জায়গা: camp, station, landmark</small></span></summary>
+        <p class="smStep" data-en="1. Choose a type">১. ধরন বাছুন</p>
+        <div id="placeKinds" class="smGrid"></div>
+        <button type="button" id="placeMore" aria-expanded="false"></button>
+        <p class="smStep" data-en="2. Name and location">২. নাম ও location দিন</p>
+        <label><span data-en="Name">নাম</span><input id="placeName" placeholder="e.g. Base camp 1"></label>
+        <label><span>Location (latitude, longitude)</span><input id="placeLoc" placeholder="23.81, 90.41"></label>
+        <button type="button" id="placeAdd" class="smGo" data-en="Add">যোগ করুন</button>
+        <p id="placeMsg" class="smMsg" role="status"></p>
+        <ul id="placeList"></ul>
+        <details class="smFold"><summary data-en="Change symbol, colour or legend name">Symbol, রং বা legend-এর নাম বদলান</summary><div id="placeStyle"></div></details>
+      </details>
+      <details class="smFold smLook">
+        <summary data-en="Point size and lettering">Point-এর size ও লেখা</summary>
         <div class="two">
-          <label>Marker<select id="ptShape"><option value="dot">● Circle</option><option value="pin">📍 Location pin</option><option value="triangle">▲ Triangle</option><option value="tridown">▼ Triangle down</option><option value="square">■ Square</option><option value="diamond">◆ Diamond</option><option value="pentagon">⬟ Pentagon</option><option value="hexagon">⬢ Hexagon</option><option value="star">★ Star</option><option value="cross">✚ Plus</option><option value="xmark">✖ Cross</option><option value="tent">⛺ Tent (camp)</option><option value="drop">💧 Water drop</option><option value="flag">⚑ Flag</option><option value="house">⌂ House</option><option value="hourglass">⧗ Hourglass</option><option value="tree">🌳 Tree</option><option value="mountain">⛰ Mountain</option><option value="heart">♥ Heart</option><option value="bolt">⚡ Bolt</option><option value="leaf">🍃 Leaf</option><option value="fish">🐟 Fish</option><option value="shield">🛡 Shield</option><option value="arrow">⬆ Arrow</option><option value="octagon">🛑 Octagon</option><option value="crown">♛ Crown</option><option value="boat">⛵ Boat</option><option value="factory">🏭 Factory</option><option value="bridge">🌉 Bridge</option><option value="bowtie">⋈ Bowtie</option></select></label>
           <label>Marker size<select id="ptSize"><option value="0.8">Small</option><option value="1" selected>Medium</option><option value="1.35">Large</option></select></label>
-          <label>Marker colour<input type="color" id="ptColor" value="#d00000"></label>
           <label>নামের font<select id="ptFont"><option value="0.65">Very small</option><option value="0.8">Small</option><option value="1" selected>Normal</option><option value="1.25">Large</option></select></label>
         </div>
         <label class="check"><input type="checkbox" id="ptBox" checked> <span>Boxed labels</span></label>
       </details>
+      <div hidden>
+        <textarea id="points"></textarea><input id="pointsName" value="Sampling sites"><input id="ptColor" value="#d00000">
+        <select id="ptShape"><option value="dot">● Circle</option><option value="pin">📍 Location pin</option><option value="triangle">▲ Triangle</option><option value="tridown">▼ Triangle down</option><option value="square">■ Square</option><option value="diamond">◆ Diamond</option><option value="pentagon">⬟ Pentagon</option><option value="hexagon">⬢ Hexagon</option><option value="star">★ Star</option><option value="cross">✚ Plus</option><option value="xmark">✖ Cross</option><option value="tent">⛺ Tent (camp)</option><option value="drop">💧 Water drop</option><option value="flag">⚑ Flag</option><option value="house">⌂ House</option><option value="hourglass">⧗ Hourglass</option><option value="tree">🌳 Tree</option><option value="mountain">⛰ Mountain</option><option value="heart">♥ Heart</option><option value="bolt">⚡ Bolt</option><option value="leaf">🍃 Leaf</option><option value="fish">🐟 Fish</option><option value="shield">🛡 Shield</option><option value="arrow">⬆ Arrow</option><option value="octagon">🛑 Octagon</option><option value="crown">♛ Crown</option><option value="boat">⛵ Boat</option><option value="factory">🏭 Factory</option><option value="bridge">🌉 Bridge</option><option value="bowtie">⋈ Bowtie</option></select>
+      </div>
       <details class="design smBtn">
         <summary data-en="🎨 Edit design">🎨 ডিজাইন এডিট করুন</summary>
         <div class="two">
@@ -276,7 +291,7 @@ aside details.smBtn[open]>summary{margin:0 -10px 8px;border-radius:6px 6px 0 0}
 })();
 </script>
 <script src="js/geo.js"></script>
-<script src="js/map.js?v=4"></script>
+<script src="js/map.js?v=5"></script>
 <script src="js/export.js"></script>
 <script>
 /* আগে save হওয়া "Label outline" একবারের জন্য বন্ধ করা */
@@ -288,7 +303,7 @@ try {
   }
 } catch (e) {}
 </script>
-<script src="js/app.js?v=4"></script>
+<script src="js/app.js?v=5"></script>
 
 <div id="smMenu" hidden>
   <button type="button" data-go="png">PNG</button><button type="button" data-go="jpg">JPG</button><button type="button" data-go="tiff">TIFF</button>
@@ -534,124 +549,33 @@ try {
   q.addEventListener('keydown', function (e) { if (e.key === 'Enter') { clearTimeout(wait); find(); } });
 })();
 
-/* Sample-এর ধরন বাছলে symbol, রং ও নাম বসে */
-(function () {
-  var k = document.getElementById('ptKind');
-  k.addEventListener('change', function () {
-    var v = k.value.split(',');
-    document.getElementById('ptOwn').hidden = !k.value;
-    if (!k.value) return;
-    document.getElementById('ptOwnShape').value = v[0];
-    document.getElementById('ptOwnColor').value = v[1];
-    document.getElementById('ptOwnName').value = k.options[k.selectedIndex].text;
-  });
-})();
 </script>
 <style>
 aside details.smBtn.vm{--c:#a35a00}
-#tab-name .search ul{position:static}#vmHits{display:grid;gap:3px;max-height:260px;overflow:auto;margin:4px 0;font-size:13px}#vmHits button{text-align:left;padding:6px 10px}#ptOwn{padding:8px;margin:6px 0;border:1px dashed #0b7a53;border-radius:8px}#ptOwn[hidden]{display:none}
+#tab-name .search ul{position:static}#vmHits{display:grid;gap:3px;max-height:260px;overflow:auto;margin:4px 0;font-size:13px}#vmHits button{text-align:left;padding:6px 10px}
 .vm label{display:block;margin-top:6px}.vm select,.vm input{width:100%;box-sizing:border-box}.vm #vmS{margin:6px 0}
 </style>
-<script>
-/* Sample যোগ করা: ধরন ও symbol icon-এ tap করে */
-(function () {
-  var $ = function (i) { return document.getElementById(i); };
-  var box = document.querySelector('details.samples'), kind = $('ptKind'), shape = $('ptOwnShape'), color = $('ptOwnColor'), list = $('ptList');
-  var NS = 'http://www.w3.org/2000/svg';
-  function icon(s, c) {
-    var v = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'polygon');
-    v.setAttribute('viewBox', '-1.7 -1.7 3.4 3.4');
-    p.setAttribute('points', window.SM_MARKER(s).join(' ')); p.setAttribute('fill', c);
-    v.appendChild(p); return v;
-  }
-  function btn(title, s, c, text, on) {
-    var b = document.createElement('button'); b.type = 'button'; b.title = title;
-    b.appendChild(icon(s, c));
-    if (text) { var t = document.createElement('span'); t.textContent = text; b.appendChild(t); }
-    b.onclick = on; return b;
-  }
-  function div(id) { var d = document.createElement('div'); d.id = id; return d; }
-  function fold(title, nodes) {
-    var d = document.createElement('details'), s = document.createElement('summary');
-    d.className = 'smFold'; s.textContent = title; d.appendChild(s); d.append.apply(d, nodes); return d;
-  }
-  var kinds = div('smKinds'), shapes = div('smShapes'), colors = color.value;
-  Array.from(kind.options).forEach(function (o) {
-    if (!o.value) return;
-    var v = o.value.split(',');
-    var b = btn(o.text, v[0], v[1], o.text, function () { kind.value = o.value; kind.dispatchEvent(new Event('change')); paint(); });
-    b.dataset.v = o.value; kinds.appendChild(b);
-  });
-  Array.from(shape.options).forEach(function (o) {
-    var b = btn(o.text, o.value, '#333', '', function () {
-      shape.value = o.value;
-      /* নাম নিজে না বদলালে symbol-এর নাম বসে, যাতে legend-এ একই নাম দুবার না আসে */
-      var n = $('ptOwnName'), auto = Array.from(kind.options).concat(Array.from(shape.options)).some(function (x) { return x.text === n.value || x.text.replace(/^\S+\s/, '') === n.value; });
-      if (auto) n.value = o.text.replace(/^\S+\s/, '');
-      paint();
-    });
-    b.dataset.v = o.value; shapes.appendChild(b);
-  });
-  function paint() {
-    Array.from(kinds.children).forEach(function (b) { b.classList.toggle('on', b.dataset.v === kind.value); });
-    Array.from(shapes.children).forEach(function (b) {
-      b.classList.toggle('on', b.dataset.v === shape.value);
-      b.querySelector('polygon').setAttribute('fill', color.value);
-    });
-  }
-  color.addEventListener('input', paint);
-
-  var summary = box.querySelector('summary'), name = $('ptName').closest('label'), pos = $('ptLat').closest('.two'), add = $('ptAdd');
-  var text = $('points').closest('label'), legend = $('pointsName').closest('label'), two = $('ptShape').closest('.two'), boxed = $('ptBox').closest('label');
-  var head = function (t) { var p = document.createElement('p'); p.className = 'smStep'; p.textContent = t; return p; };
-  kind.closest('label').hidden = true; shape.closest('label').hidden = true;
-  summary.after(head('১. ধরন বাছুন'), kinds, head('২. নাম ও location দিন'), name, pos, add, list,
-    fold('Symbol, রং ও legend-এর নাম বদলান', [shapes, $('ptOwn')]),
-    fold('একসাথে অনেক point paste করুন', [text, legend]),
-    fold('সব point-এর size ও font', [two, boxed]));
-  kind.value = kind.options[1].value; kind.dispatchEvent(new Event('change')); paint();
-
-  /* "23.81, 90.41" paste করলে দুই ঘরে ভাগ হয়; Enter চাপলে যোগ হয় */
-  $('ptLat').addEventListener('change', function () {
-    var m = this.value.trim().match(/^(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)$/);
-    if (m) { this.value = m[1]; $('ptLon').value = m[2]; }
-  });
-  ['ptName', 'ptLat', 'ptLon'].forEach(function (i) {
-    $(i).addEventListener('keydown', function (e) {
-      if (e.key !== 'Enter') return;
-      e.preventDefault(); $('ptLat').dispatchEvent(new Event('change')); add.click();
-    });
-  });
-
-  /* তালিকার প্রতিটা point-এ icon ও মোছার button */
-  function decorate() {
-    var lines = $('points').value.split('\n').filter(function (l) { return l.trim(); });
-    Array.from(list.children).forEach(function (li, n) {
-      if (li.querySelector('button')) return;
-      var m = (lines[n] || '').match(/\[([a-z]+),(#[0-9a-f]{6}),[^\]]*\]\s*$/i);
-      li.prepend(icon(m ? m[1] : $('ptShape').value, m ? m[2] : $('ptColor').value));
-      var x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.title = 'মুছুন';
-      x.onclick = function () {
-        var all = $('points').value.split('\n').filter(function (l) { return l.trim(); });
-        all.splice(n, 1); $('points').value = all.join('\n'); $('points').dispatchEvent(new Event('input'));
-      };
-      li.appendChild(x);
-    });
-  }
-  new MutationObserver(decorate).observe(list, { childList: true });
-  decorate();
-})();
-</script>
 <style>
-.smStep{margin:8px 0 4px;font-weight:700;font-size:13px}
-#smKinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;max-height:232px;overflow:auto;padding:2px}
-#smShapes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-top:6px}
-aside section #smKinds button,aside section #smShapes button{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;margin:0;padding:5px 2px;border:2px solid var(--line);border-radius:7px;background:var(--card);font-size:10.5px;line-height:1.2}
-aside section #smKinds button.on,aside section #smShapes button.on{border-color:#0b7a53;background:#0b7a5322}
-#smKinds svg,#smShapes svg{width:22px;height:22px}
+.smStep{margin:10px 0 4px;font-weight:700;font-size:13px}
+aside details.smBtn.places{--c:#1565c0}
+aside details.smBtn.samples:not([open]){padding:0;background:none}
+.smTitle{display:block}.smTitle small{display:block;font-size:11.5px;font-weight:400;opacity:.9}
+#bulkText{width:100%;box-sizing:border-box}
+.smFile{display:block;margin:6px 0;font-size:13px}.smFile input{display:block;width:100%;margin-top:3px}
+.smGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.smShapes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;max-height:150px;overflow:auto;margin:4px 0;padding:2px}
+aside section .smGrid button,aside section .smShapes button{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;min-width:0;margin:0;padding:5px 2px;border:2px solid var(--line);border-radius:7px;background:var(--card);font-size:10.5px;line-height:1.2;overflow-wrap:anywhere}
+aside section .smGrid button[hidden]{display:none}
+aside section .smGrid button.on,aside section .smShapes button.on{border-color:#1565c0;background:#1565c022}
+.smGrid svg,.smShapes svg{width:20px;height:20px}
+aside section button.smGo{width:100%;margin-top:8px;padding:10px;font-weight:700}
+aside details.samples button.smGo{background:#0b7a53;border-color:#0b7a53;color:#fff}
+aside details.places button.smGo{background:#1565c0;border-color:#1565c0;color:#fff}
+.smMsg{margin:6px 0;font-size:13px;font-weight:600}.smMsg:empty{display:none}.smMsg.err{color:#c62828}
+#placeList{list-style:none;margin:6px 0;padding:0;max-height:180px;overflow:auto;font-size:13px}
+#placeList li{display:flex;align-items:center;gap:6px;padding:2px 0}#placeList svg{width:14px;height:14px;flex:none}
+aside section #placeList button{width:auto;margin:0 0 0 auto;padding:1px 8px}
 .smFold{margin-top:8px}.smFold>summary{cursor:pointer;font-size:13px;font-weight:600}
-#ptList li{display:flex;align-items:center;gap:6px}#ptList li svg{width:14px;height:14px;flex:none}
-aside section #ptList li button{width:auto;margin:0 0 0 auto;padding:1px 8px}
 /* desktop: ডান পাশের map ও export জায়গায় স্থির থাকে */
 @media(min-width:901px){
   main>.work{position:sticky;top:8px;max-height:calc(100vh - 16px);overflow-y:auto}
