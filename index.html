@@ -79,13 +79,12 @@ aside details.smBtn[open]>summary{margin:0 -10px 8px;border-radius:6px 6px 0 0}
           <summary data-en="Or pick step by step">অথবা ধাপে ধাপে বাছাই করুন</summary>
           <label><span data-en="District">জেলা</span><select id="selD"></select></label>
           <label><span data-en="Upazila / Thana">উপজেলা / থানা</span><select id="selU" disabled></select></label>
-          <label><span data-en="Union">ইউনিয়ন</span><select id="selN" disabled></select></label>
           <button type="button" id="addSel" disabled data-en="+ Add this area">+ এই এলাকা যোগ করুন</button>
         </details>
       </div>
 
       <div class="tab" id="tab-village" hidden>
-        <p class="hint" data-en="No public village boundaries exist. First add the union or upazila in 'Manual', then mark your village below.">গ্রামের কোনো প্রকাশিত সরকারি সীমানা নেই। আগে “Manual” থেকে ইউনিয়ন বা উপজেলা যোগ করুন, তারপর নিচে গ্রামটা দেখিয়ে দিন।</p>
+        <p class="hint" data-en="No public village boundaries exist. First add the upazila in 'Manual', then mark your village below.">গ্রামের কোনো প্রকাশিত সরকারি সীমানা নেই। আগে “Manual” থেকে উপজেলা যোগ করুন, তারপর নিচে গ্রামটা দেখিয়ে দিন।</p>
         <label><span data-en="Village name (English)">গ্রামের নাম (English)</span><input id="vName" placeholder="e.g. Char Alinagar"></label>
         <label><span data-en="How to show it">কীভাবে দেখাবেন</span>
           <select id="vMode">
@@ -166,6 +165,15 @@ aside details.smBtn[open]>summary{margin:0 -10px 8px;border-radius:6px 6px 0 0}
         <label class="check"><input type="checkbox" id="bulkNames" checked> <span data-en="Show sample names on map">ম্যাপে sample-এর নাম দেখাও</span></label>
         <button type="button" id="bulkAdd" class="smGo" data-en="Put on map">ম্যাপে বসান</button>
         <p id="bulkMsg" class="smMsg" role="status"></p>
+        <p class="smStep" data-en="Or add one sample at a time">অথবা হাতে একটা একটা করে যোগ করুন</p>
+        <label><span data-en="Sample name (optional)">Sample-এর নাম (না দিলেও চলবে)</span><input id="oneName" placeholder="e.g. S1"></label>
+        <div class="two">
+          <label><span>Latitude</span><input id="oneLat" placeholder="23.8103"></label>
+          <label><span>Longitude</span><input id="oneLon" placeholder="90.4125"></label>
+        </div>
+        <button type="button" id="oneAdd" class="smGo" data-en="+ Add sample">+ Sample যোগ করুন</button>
+        <p id="oneMsg" class="smMsg" role="status"></p>
+        <details class="smFold" id="sampleBox" hidden><summary id="sampleSum"></summary><ul id="sampleList" class="smList"></ul></details>
         <button type="button" id="bulkClear" class="smClear" hidden></button>
       </details>
       <details class="places smBtn">
@@ -303,7 +311,7 @@ try {
   }
 } catch (e) {}
 </script>
-<script src="js/app.js?v=5"></script>
+<script src="js/app.js?v=6"></script>
 
 <div id="smMenu" hidden>
   <button type="button" data-go="png">PNG</button><button type="button" data-go="jpg">JPG</button><button type="button" data-go="tiff">TIFF</button>
@@ -501,58 +509,12 @@ try {
     var input = $('file'); input.files = dt.files; input.dispatchEvent(new Event('change'));
     return name;
   }
-
-  /* Manual search-এ গ্রাম ও মৌজা */
-  var q = document.getElementById('q'), hits = document.createElement('div'), index, wait, run = 0;
-  hits.id = 'vmHits';
-  var host = q; while (host.parentElement.id !== 'tab-name') host = host.parentElement;
-  host.after(hits);
-  async function find() {
-    var text = q.value.trim().toLowerCase(), my = ++run;
-    hits.textContent = '';
-    if (text.length < 3) return;
-    hits.textContent = 'গ্রাম / মৌজা খোঁজা হচ্ছে…';
-    try {
-      if (!index) index = fetch('data/vsearch.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-        .then(function (j) { return { d: j.d, r: j.r.split('\n').map(function (l) { var a = l.split('\t'); a.push(a[0].toLowerCase()); return a; }) }; });
-      var x = await index;
-      if (my !== run) return;
-      var a = [], b = [];
-      for (var i = 0; i < x.r.length && a.length < 25; i++) {
-        var at = x.r[i][5].indexOf(text);
-        if (at === 0) a.push(x.r[i]); else if (at > 0 && b.length < 25) b.push(x.r[i]);
-      }
-      var list = a.concat(b).slice(0, 25);
-      hits.textContent = list.length ? '' : 'এই নামে গ্রাম বা মৌজা নেই।';
-      list.forEach(function (r) {
-        var el = document.createElement('button'), mz = r[1] === '1';
-        el.type = 'button';
-        el.onmousedown = function (ev) { ev.preventDefault(); };
-        el.textContent = (mz ? 'মৌজা: ' : 'গ্রাম: ') + r[0] + ', ' + r[4] + ', ' + x.d[r[2]];
-        el.onclick = async function () {
-          var key = (mz ? 'mauza' : 'vill') + '/' + x.d[r[2]], my2 = ++run;
-          try {
-            if (!cache[key]) {
-              var res = await fetch('data/' + (mz ? 'mauza' : 'vill') + '/' + encodeURIComponent(x.d[r[2]]) + '.json');
-              if (!res.ok) throw new Error(res.status);
-              cache[key] = await res.json();
-            }
-            if (my2 !== run) return;
-            send([cache[key][+r[3]]], mz); hits.textContent = ''; q.value = '';
-          } catch (e) { el.textContent = 'Load হয়নি, আবার চাপুন'; }
-        };
-        hits.appendChild(el);
-      });
-    } catch (e) { index = null; if (my === run) hits.textContent = 'vsearch.json পাওয়া যায়নি।'; }
-  }
-  q.addEventListener('input', function () { clearTimeout(wait); run++; wait = setTimeout(find, 300); });
-  q.addEventListener('keydown', function (e) { if (e.key === 'Enter') { clearTimeout(wait); find(); } });
 })();
 
 </script>
 <style>
 aside details.smBtn.vm{--c:#a35a00}
-#tab-name .search ul{position:static}#vmHits{display:grid;gap:3px;max-height:260px;overflow:auto;margin:4px 0;font-size:13px}#vmHits button{text-align:left;padding:6px 10px}
+#tab-name .search ul{position:static}
 .vm label{display:block;margin-top:6px}.vm select,.vm input{width:100%;box-sizing:border-box}.vm #vmS{margin:6px 0}
 </style>
 <style>
@@ -572,9 +534,9 @@ aside section button.smGo{width:100%;margin-top:8px;padding:10px;font-weight:700
 aside details.samples button.smGo{background:#0b7a53;border-color:#0b7a53;color:#fff}
 aside details.places button.smGo{background:#1565c0;border-color:#1565c0;color:#fff}
 .smMsg{margin:6px 0;font-size:13px;font-weight:600}.smMsg:empty{display:none}.smMsg.err{color:#c62828}
-#placeList{list-style:none;margin:6px 0;padding:0;max-height:180px;overflow:auto;font-size:13px}
-#placeList li{display:flex;align-items:center;gap:6px;padding:2px 0}#placeList svg{width:14px;height:14px;flex:none}
-aside section #placeList button{width:auto;margin:0 0 0 auto;padding:1px 8px}
+#placeList,.smList{list-style:none;margin:6px 0;padding:0;max-height:180px;overflow:auto;font-size:13px}
+#placeList li,.smList li{display:flex;align-items:center;gap:6px;padding:2px 0}#placeList svg,.smList svg{width:14px;height:14px;flex:none}
+aside section #placeList button,aside section .smList button{width:auto;margin:0 0 0 auto;padding:1px 8px}
 .smFold{margin-top:8px}.smFold>summary{cursor:pointer;font-size:13px;font-weight:600}
 /* desktop: ডান পাশের map ও export জায়গায় স্থির থাকে */
 @media(min-width:901px){
