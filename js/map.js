@@ -143,7 +143,16 @@ function marker(x, y, r, m) {
   r *= m.size || 1;
   const ring = (n, rad, turn) => Array.from({ length: n }, (_, i) => { const a = turn + i * 2 * Math.PI / n, q = typeof rad === 'function' ? rad(i) : rad; return [x + q * Math.cos(a), y + q * Math.sin(a)]; });
   const up = -Math.PI / 2;
-  const pts = m.shape === 'star' ? ring(10, i => i % 2 ? r * 0.6 : r * 1.45, up) : m.shape === 'triangle' ? ring(3, r * 1.35, up)
+  const U = {
+    tridown: [-1.2,-.8, 1.2,-.8, 0,1.3], cross: [-.4,-1.2, .4,-1.2, .4,-.4, 1.2,-.4, 1.2,.4, .4,.4, .4,1.2, -.4,1.2, -.4,.4, -1.2,.4, -1.2,-.4, -.4,-.4],
+    xmark: [-.8,-1.2, 0,-.4, .8,-1.2, 1.2,-.8, .4,0, 1.2,.8, .8,1.2, 0,.4, -.8,1.2, -1.2,.8, -.4,0, -1.2,-.8],
+    tent: [0,-1.3, 1.4,1, .45,1, 0,.15, -.45,1, -1.4,1], drop: [0,-1.5, .55,-.55, .95,.15, .9,.75, .5,1.15, 0,1.3, -.5,1.15, -.9,.75, -.95,.15, -.55,-.55],
+    flag: [-.9,-1.3, 1.2,-.8, -.55,-.15, -.55,1.3, -.9,1.3], house: [0,-1.3, 1.3,-.1, .9,-.1, .9,1.1, -.9,1.1, -.9,-.1, -1.3,-.1],
+    hourglass: [-1,-1.2, 1,-1.2, .15,0, 1,1.2, -1,1.2, -.15,0]
+  }[m.shape];
+  const pts = U ? Array.from({ length: U.length / 2 }, (_, i) => [x + r * U[2 * i], y + r * U[2 * i + 1]])
+    : m.shape === 'pentagon' ? ring(5, r * 1.25, up) : m.shape === 'hexagon' ? ring(6, r * 1.15, up)
+    : m.shape === 'star' ? ring(10, i => i % 2 ? r * 0.6 : r * 1.45, up) : m.shape === 'triangle' ? ring(3, r * 1.35, up)
     : m.shape === 'square' ? ring(4, r * 1.2, Math.PI / 4) : m.shape === 'diamond' ? ring(4, r * 1.3, up)
     : m.shape === 'pin' ? [[x, y + r * 1.3]].concat(Array.from({ length: 17 }, (_, i) => { const a = Math.PI * (0.8 + i * 1.4 / 16); return [x + r * 1.05 * Math.cos(a), y - r * 0.4 + r * 1.05 * Math.sin(a)]; }))
     : ring(24, r, 0);
@@ -459,7 +468,7 @@ function compose(input, o) {
   {
     const k = 'a', rows = [{ label: o.name, style: aoiStyle }];
     const pts = input.points || [];
-    pts.forEach(p => { if (!rows.some(r => r.label === p.group)) rows.push({ label: p.group, marker: p.marker }); });
+    pts.forEach(p => { if (!rows.some(r => r.label === p.group && r.marker && r.marker.shape === p.marker.shape && r.marker.fill === p.marker.fill)) rows.push({ label: p.group, marker: p.marker }); });
     const around = o.context ? (input.around || []) : [], sub = o.subunits ? (input.sub || []) : [];
     if (around.length) rows.push({ label: 'Surrounding area', style: landStyle });
     if (o.compact) {
@@ -499,7 +508,7 @@ function compose(input, o) {
     const near = (r, d) => [Math.max(r.x, Math.min(d[0], r.x + r.w)), Math.max(r.y, Math.min(d[1], r.y + r.h))];
     let hidden = 0;
     pts.map((p, i) => i).filter(i => pts[i].label).sort((p, q) => crowd(q) - crowd(p)).forEach(i => {
-      const p = pts[i], d = dots[i], w = textWidth(p.label, F, { bold: true, serif: o.serif }) + 1;
+      const p = pts[i], d = dots[i], f = F * (p.fs || 1), h = f * 1.3, w = textWidth(p.label, f, { bold: true, serif: o.serif }) + 1;
       let best;
       for (const strict of [true, false]) {
         for (const k of strict ? [0.8, 1.6, 2.6, 4, 5.5, 7.5, 9] : [0.8, 1.6, 2.6, 4, 5.5, 7.5, 10, 13, 17]) {
@@ -527,7 +536,7 @@ function compose(input, o) {
       taken.push(r); placedBoxes.push(r);
       if (best.far) { leads.push([d, best.end]); leadPts.push(...along(d, best.end)); }
       if (p.box) texts.push(rect(r.x, r.y, r.w, r.h, { fill: '#ffffff', stroke: p.marker.fill, sw: 0.2 }));
-      texts.push(text(r.x + 0.5, r.y + F * 0.98, p.label, F, { bold: true, halo: '#ffffff', fill: '#111111' }));
+      texts.push(text(r.x + 0.5, r.y + f * 0.98, p.label, f, { bold: true, halo: '#ffffff', fill: '#111111' }));
     });
     marks.unshift(...leads.map(([p, q]) => line(p, q, { stroke: '#333333', sw: 0.18 })));
     marks.push(...texts);

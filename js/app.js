@@ -7,7 +7,7 @@ const { THEMES, LAYOUTS, DESIGNS, compose } = window.MapMaker;
 const G = window.Geo;
 const CREDIT = 'Map: Anindo Paul Sourav';
 const CHECKS = ['subunits', 'context', 'north', 'scale', 'legend', 'connectors', 'neighbours', 'panelTitle', 'grid', 'stamp', 'innerLines', 'compact', 'shadow', 'borderless', 'ptBox', 'halo'];
-const FIELDS = ['title', 'pair', 'points', 'pointsName', 'ptShape', 'ptColor', 'ptSize', 'haloColor', 'haloW', 'width', 'font', 'fontPt', 'coordPt', 'arrow', 'decimal', 'order', 'unitWord', 'dpi', 'vName', 'vMode', 'vLatLon', 'radius'];
+const FIELDS = ['title', 'pair', 'points', 'pointsName', 'ptShape', 'ptColor', 'ptSize', 'ptFont', 'haloColor', 'haloW', 'width', 'font', 'fontPt', 'coordPt', 'arrow', 'decimal', 'order', 'unitWord', 'dpi', 'vName', 'vMode', 'vLatLon', 'radius'];
 const COLOR = { cAoi: 'aoi', cAoiLine: 'aoiLine', cDist: 'dist', cBox: 'box' };
 const state = { picks: [], file: null, village: null, extra: null, custom: null, input: null, scene: null, panels: 3, design: null, colors: {}, zoom: 1, pts: [] };
 const ready = window.Export.loadFonts();
@@ -200,10 +200,12 @@ function parsePoints() {
   const marker = { shape: $('ptShape').value, fill: $('ptColor').value, size: +$('ptSize').value };
   $('points').value.split('\n').forEach((line, i) => {
     if (!line.trim()) return;
-    const p = readPoint(line), li = document.createElement('li');
+    const own = line.match(/\s*\[([a-z]+),(#[0-9a-f]{6}),([^\]]*)\]\s*$/i);
+    const p = readPoint(own ? line.slice(0, own.index) : line), li = document.createElement('li');
     if (p) {
       p.label = p.label || 'S' + (out.length + 1);
-      out.push(Object.assign(p, { group: $('pointsName').value.trim() || 'Sampling sites', marker, box: $('ptBox').checked }));
+      out.push(Object.assign(p, { group: $('pointsName').value.trim() || 'Sampling sites', marker, box: $('ptBox').checked, fs: +$('ptFont').value || 1 }));
+      if (own) { p.marker = { shape: own[1], fill: own[2], size: marker.size }; p.group = own[3].trim() || p.group; }
       li.textContent = `✓ ${p.label}: ${p.lat.toFixed(5)}° lat, ${p.lon.toFixed(5)}° lon`;
     } else { bad.push(i + 1); li.textContent = '✗ ' + line.trim(); li.className = 'bad'; }
     list.append(li);
@@ -341,7 +343,7 @@ let timer;
 function refresh(full) { clearTimeout(timer); timer = setTimeout(() => { save_(); render(full); }, 350); }
 for (const id of ['name', 'title', 'extraName', 'unitWord', 'fontPt', 'coordPt']) $(id).addEventListener('input', () => refresh('keep'));
 for (const id of ['font', 'haloColor', 'haloW', 'arrow', 'decimal', 'order', 'pair', ...CHECKS]) $(id).addEventListener('change', () => refresh('keep'));
-for (const id of ['points', 'pointsName', 'ptShape', 'ptColor', 'ptSize', 'ptBox']) $(id).addEventListener('input', () => { state.input = null; status(''); refresh('keep'); });
+for (const id of ['points', 'pointsName', 'ptShape', 'ptColor', 'ptSize', 'ptFont', 'ptBox']) $(id).addEventListener('input', () => { state.input = null; status(''); refresh('keep'); });
 $('layout').onchange = $('width').onchange = () => refresh();
 for (const [id, k] of Object.entries(COLOR)) $(id).oninput = e => { state.colors[k] = e.target.value; refresh('keep'); };
 $('layout').addEventListener('change', () => { const d = designs().find(x => x.layout === $('layout').value); if (d) { setDesign(d); } });
@@ -542,7 +544,8 @@ for (const n of ['Savar Upazila', 'Keraniganj Upazila', 'Sundarganj Upazila', 'S
 $('ptAdd').onclick = () => {
   const line = [$('ptName').value, $('ptLat').value, $('ptLon').value].map(v => v.trim()).filter(Boolean).join('   ');
   if (!readPoint(line)) return status(L('Latitude আর longitude দুইটাই দিন।', 'Enter both latitude and longitude.'), true);
-  $('points').value = ($('points').value.trim() + '\n' + line).trim(); $('ptName').value = $('ptLat').value = $('ptLon').value = '';
+  const own = $('ptKind').value ? '   [' + $('ptOwnShape').value + ',' + $('ptOwnColor').value + ',' + $('ptOwnName').value.replace(/[\[\],]/g, ' ').trim() + ']' : '';
+  $('points').value = ($('points').value.trim() + '\n' + line + own).trim(); $('ptName').value = $('ptLat').value = $('ptLon').value = '';
   status(''); $('points').dispatchEvent(new Event('input'));
 };
 restore();
