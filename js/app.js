@@ -194,31 +194,39 @@ function readPoint(line) {
   const label = t.replace(p.raw, ' ').replace(q.raw, ' ').replace(/\b(lat(itude)?|lon(g(itude)?)?)\b/gi, ' ').replace(/^[\s,;:|=()\-]+|[\s,;:|=()\-]+$/g, '').replace(/[\s,;|]+/g, ' ');
   return { lat: p.v, lon: q.v, label };
 }
+/* stored point line: "lat ; lon ; [shape,#colour,legend,flag,name]"; flag b1/b0 = bulk sample with name shown/hidden, p = place */
+const OWN = /\s*\[([a-z]+),(#[0-9a-f]{6}),([^\],]*)(?:,(b0|b1|p)(?:,([^\]]*))?)?\]\s*$/i;
+function readLine(line) {
+  const own = line.match(OWN), p = readPoint(own ? line.slice(0, own.index) : line);
+  if (!p) return null;
+  if (own) {
+    Object.assign(p, { shape: own[1], fill: own[2], group: own[3].trim(), flag: own[4] || '' });
+    if (own[5]) p.label = own[5].trim();
+  }
+  return p;
+}
+const pointLines = () => $('points').value.split('\n').filter(l => l.trim());
 function parsePoints() {
-  const bad = [], out = [], list = $('ptList');
-  list.textContent = '';
-  const marker = { shape: $('ptShape').value, fill: $('ptColor').value, size: +$('ptSize').value };
-  $('points').value.split('\n').forEach((line, i) => {
-    if (!line.trim()) return;
-    const own = line.match(/\s*\[([a-z]+),(#[0-9a-f]{6}),([^\]]*)\]\s*$/i);
-    const p = readPoint(own ? line.slice(0, own.index) : line), li = document.createElement('li');
-    if (p) {
-      p.label = p.label || 'S' + (out.length + 1);
-      out.push(Object.assign(p, { group: $('pointsName').value.trim() || 'Sampling sites', marker, box: $('ptBox').checked, fs: +$('ptFont').value || 1 }));
-      if (own) { p.marker = { shape: own[1], fill: own[2], size: marker.size }; p.group = own[3].trim() || p.group; }
-      li.textContent = `✓ ${p.label}: ${p.lat.toFixed(5)}° lat, ${p.lon.toFixed(5)}° lon`;
-    } else { bad.push(i + 1); li.textContent = '✗ ' + line.trim(); li.className = 'bad'; }
-    list.append(li);
-  });
-  if (bad.length) status(L(`Point-এর ${bad.join(', ')} নম্বর লাইনে দুইটা coordinate পাওয়া যায়নি।`, `Could not find two coordinates in point line ${bad.join(', ')}.`), true);
+  const out = [], size = +$('ptSize').value, box = $('ptBox').checked, fs = +$('ptFont').value || 1;
+  for (const line of pointLines()) {
+    const p = readLine(line);
+    if (!p) continue;
+    out.push({ lat: p.lat, lon: p.lon, label: p.label || 'S' + (out.length + 1), hide: p.flag === 'b0', box, fs,
+      group: p.group || $('pointsName').value.trim() || 'Sampling sites',
+      marker: { shape: p.shape || $('ptShape').value, fill: p.fill || $('ptColor').value, size } });
+  }
   return out;
+}
+/* points far from the study area are not drawn */
+function isNear(p, aoi) {
+  const mx = Math.max(aoi.bb[2] - aoi.bb[0], 0.01) * 0.5, my = Math.max(aoi.bb[3] - aoi.bb[1], 0.01) * 0.5;
+  return p.lon >= aoi.bb[0] - mx && p.lon <= aoi.bb[2] + mx && p.lat >= aoi.bb[1] - my && p.lat <= aoi.bb[3] + my;
 }
 function input() {
   if (state.input) return state.input;
   const aoi = currentAoi(), points = parsePoints();
   /* points far from the study area would shrink it to a dot: leave them out and say so */
-  const mx = Math.max(aoi.bb[2] - aoi.bb[0], 0.01) * 0.5, my = Math.max(aoi.bb[3] - aoi.bb[1], 0.01) * 0.5;
-  const near = points.filter(p => p.lon >= aoi.bb[0] - mx && p.lon <= aoi.bb[2] + mx && p.lat >= aoi.bb[1] - my && p.lat <= aoi.bb[3] + my);
+  const near = points.filter(p => isNear(p, aoi));
   if (near.length < points.length) {
     status(L(`${points.length - near.length}টা sampling point study area থেকে অনেক দূরে, তাই দেখানো হয়নি।`, `${points.length - near.length} sampling point(s) are far outside the study area and are not shown.`), true);
     points.length = 0; points.push(...near);
@@ -545,17 +553,188 @@ for (const n of ['Savar Upazila', 'Keraniganj Upazila', 'Sundarganj Upazila', 'S
   const a = search(n)[0]; if (!a) continue;
   const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.onclick = () => add(a); $('examples').append(b);
 }
-$('ptAdd').onclick = () => {
-  const line = [$('ptName').value, $('ptLat').value, $('ptLon').value].map(v => v.trim()).filter(Boolean).join('   ');
-  if (!readPoint(line)) return status(L('Latitude আর longitude দুইটাই দিন।', 'Enter both latitude and longitude.'), true);
-  const own = $('ptKind').value ? '   [' + $('ptOwnShape').value + ',' + $('ptOwnColor').value + ',' + $('ptOwnName').value.replace(/[\[\],]/g, ' ').trim() + ']' : '';
-  $('points').value = ($('points').value.trim() + '\n' + line + own).trim(); $('ptName').value = $('ptLat').value = $('ptLon').value = '';
-  status(''); $('points').dispatchEvent(new Event('input'));
-};
+/* ---------- Bulk Samples and Add Places ---------- */
+const points_ = (() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const clean = s => (s || '').replace(/[\[\],\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const lineOf = (p, st, flag, name) => `${p.lat.toFixed(6)} ; ${p.lon.toFixed(6)} ; [${st.shape},${st.fill},${clean(st.group)},${flag},${clean(name)}]`;
+  const setLines = lines => { $('points').value = lines.join('\n'); $('points').dispatchEvent(new Event('input')); };
+  const isPlace = line => { const m = line.match(OWN); return !!m && (!m[4] || m[4] === 'p'); };
+  function icon(shape, fill) {
+    const v = document.createElementNS(NS, 'svg'), g = document.createElementNS(NS, 'polygon');
+    v.setAttribute('viewBox', '-1.7 -1.7 3.4 3.4'); v.setAttribute('aria-hidden', 'true');
+    g.setAttribute('points', window.SM_MARKER(shape).join(' ')); g.setAttribute('fill', fill);
+    v.append(g); return v;
+  }
+  function el(tag, props, ...kids) { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; }
+
+  /* symbol, colour and legend name picker */
+  function picker(host, shape, fill, group) {
+    const st = { shape, fill, group };
+    const grid = el('div', { className: 'smShapes' }), color = el('input', { type: 'color' }), name = el('input', {});
+    const paint = () => [...grid.children].forEach(b => {
+      b.classList.toggle('on', b.dataset.v === st.shape);
+      b.querySelector('polygon').setAttribute('fill', st.fill);
+    });
+    for (const o of $('ptShape').options) {
+      const b = el('button', { type: 'button', title: o.text.replace(/^\S+\s/, '') }, icon(o.value, st.fill));
+      b.dataset.v = o.value; b.onclick = () => { st.shape = o.value; paint(); }; grid.append(b);
+    }
+    color.oninput = () => { st.fill = color.value; paint(); };
+    name.oninput = () => { st.group = name.value; };
+    const tc = el('span'), tn = el('span');
+    host.append(grid, el('div', { className: 'two' }, el('label', {}, tc, color), el('label', {}, tn, name)));
+    st.set = (s, f, g) => { st.shape = s; st.fill = color.value = f; st.group = name.value = g; paint(); };
+    st.lang = () => { tc.textContent = L('রং', 'Colour'); tn.textContent = L('Legend-এ নাম', 'Legend name'); };
+    st.set(shape, fill, group);
+    return st;
+  }
+  const bulk = picker($('bulkStyle'), 'dot', '#d00000', 'Sampling sites');
+  const place = picker($('placeStyle'), 'tent', '#1b7f3b', 'Base camp');
+
+  /* place types: first 8 are always visible */
+  const KINDS = [['Base camp', 'tent', '#1b7f3b'], ['Station', 'flag', '#e65100'], ['School', 'star', '#f9a825'], ['Outcrop', 'triangle', '#795548'],
+    ['Landmark', 'pin', '#ad1457'], ['Borehole', 'cross', '#111111'], ['Settlement', 'house', '#37474f'], ['Hospital', 'heart', '#d32f2f'],
+    ['Water sample', 'drop', '#1565c0'], ['Soil sample', 'square', '#8d5524'], ['Rock sample', 'hexagon', '#5f6368'], ['Sediment sample', 'diamond', '#c77700'],
+    ['Tube well', 'tridown', '#00838f'], ['River gauge', 'hourglass', '#283593'], ['Weather station', 'pentagon', '#6a1b9a'], ['Hazard', 'xmark', '#c62828'],
+    ['Forest', 'tree', '#2e7d32'], ['Hill / Peak', 'mountain', '#6d4c41'], ['Power station', 'bolt', '#f57f17'], ['Plant sample', 'leaf', '#558b2f'],
+    ['Fish / Aquatic', 'fish', '#0277bd'], ['Police / Shelter', 'shield', '#1a237e'], ['Flow direction', 'arrow', '#0d47a1'], ['Air sample', 'octagon', '#00695c'],
+    ['Heritage site', 'crown', '#8e24aa'], ['Ghat / Port', 'boat', '#01579b'], ['Industry', 'factory', '#455a64'], ['Bridge', 'bridge', '#4e342e']];
+  let kind = KINDS[0][0], all = false;
+  function paintKinds() {
+    [...$('placeKinds').children].forEach((b, i) => { b.hidden = !all && i >= 8 && KINDS[i][0] !== kind; b.classList.toggle('on', KINDS[i][0] === kind); });
+    $('placeMore').textContent = all ? L('কম দেখান', 'Show fewer') : L('আরও', 'More');
+    $('placeMore').setAttribute('aria-expanded', all);
+  }
+  for (const [n, s, f] of KINDS) {
+    const b = el('button', { type: 'button' }, icon(s, f), el('span', { textContent: n }));
+    b.onclick = () => { kind = n; place.set(s, f, n); paintKinds(); };
+    $('placeKinds').append(b);
+  }
+  $('placeMore').onclick = () => { all = !all; paintKinds(); };
+
+  function say(id, text, err) { $(id).textContent = text; $(id).className = 'smMsg' + (err ? ' err' : ''); }
+  const farNote = list => {
+    const aoi = currentAoi();
+    if (!aoi) return L(' ম্যাপ দেখতে আগে ১ নম্বর ধাপে এলাকা বাছুন।', ' Choose an area in step 1 to see the map.');
+    const n = list.filter(p => !isNear(p, aoi)).length;
+    return n ? L(` তবে ${n} টা study area থেকে অনেক দূরে, ম্যাপে দেখাবে না।`, ` ${n} are far outside the study area and will not show.`) : '';
+  };
+
+  /* CSV or Excel paste; a header row decides the columns, otherwise each line is read as free text */
+  function cells(line) {
+    const sep = line.includes('\t') ? '\t' : line.includes(';') ? ';' : ',';
+    const out = ['']; let quoted = false;
+    for (const c of line) {
+      if (c === '"' && (quoted || !out[out.length - 1].trim())) quoted = !quoted;
+      else if (c === sep && !quoted) out.push('');
+      else out[out.length - 1] += c;
+    }
+    return out.map(s => s.trim());
+  }
+  function readBulk(text) {
+    const good = [], bad = [];
+    let cols = null, first = true;
+    text.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/).forEach((line, i) => {
+      if (!line.replace(/[,;\t"]/g, '').trim()) return;
+      if (first) {
+        first = false;
+        const head = cells(line).map(s => s.toLowerCase());
+        const lat = head.findIndex(s => /^(lat|অক্ষাংশ)/.test(s)), lon = head.findIndex(s => /^(lon|lng|দ্রাঘিমা)/.test(s));
+        if (lat >= 0 && lon >= 0) {
+          let name = head.findIndex((s, k) => k !== lat && k !== lon && /name|নাম|sample|station|site|label|point|\bid\b/.test(s));
+          if (name < 0) name = head.findIndex((s, k) => k !== lat && k !== lon);
+          cols = { lat, lon, name };
+          return;
+        }
+        if (!/[0-9০-৯]/.test(line)) return;   /* a header without lat/lon words */
+      }
+      let p;
+      if (cols) {
+        const c = cells(line);
+        p = readPoint(`${c[cols.lat] || ''} ; ${c[cols.lon] || ''}`);
+        if (p) p.label = c[cols.name] || '';
+      } else p = readPoint(/(^|[,;\t])\s*"/.test(line) ? cells(line).join(' ; ') : line.replace(/\t/g, ' ; '));
+      if (p) good.push(p); else bad.push({ n: i + 1, line });
+    });
+    return { good, bad };
+  }
+  $('bulkAdd').onclick = () => {
+    const { good, bad } = readBulk($('bulkText').value);
+    if (!good.length) return say('bulkMsg', bad.length ? L(`${bad.length} টা line-এ ভুল। প্রতি লাইনে নাম, latitude, longitude দিন।`, `${bad.length} line(s) have errors. Use: name, latitude, longitude.`) : L('আগে point paste করুন বা CSV দিন।', 'Paste points or upload a CSV first.'), true);
+    const old = pointLines(), st = { shape: bulk.shape, fill: bulk.fill, group: clean(bulk.group) || 'Sampling sites' };
+    const flag = $('bulkNames').checked ? 'b1' : 'b0', start = old.filter(l => !isPlace(l)).length;
+    $('bulkText').value = bad.map(b => b.line).join('\n');   /* only the wrong lines stay, for fixing */
+    setLines(old.concat(good.map((p, i) => lineOf(p, st, flag, p.label || 'S' + (start + i + 1)))));
+    const where = bad.slice(0, 5).map(b => b.n).join(', ') + (bad.length > 5 ? '…' : '');
+    say('bulkMsg', L(`${good.length} টা point যোগ হলো`, `${good.length} point(s) added`) + (bad.length ? L(`, ${bad.length} টা line-এ ভুল (line ${where})। ভুল লাইনগুলো বাক্সে রাখা আছে।`, `, ${bad.length} line(s) wrong (line ${where}). They are left in the box.`) : L('।', '.')) + farNote(good), bad.length > 0);
+  };
+  $('bulkFile').onchange = async () => {
+    const f = $('bulkFile').files[0];
+    if (!f) return;
+    try {
+      $('bulkText').value = (await f.text()).replace(/^\uFEFF/, '').trim();
+      say('bulkMsg', L('File পড়া হয়েছে। এবার “ম্যাপে বসান” চাপুন।', 'File loaded. Now press "Put on map".'));
+    } catch (_) { say('bulkMsg', L('File পড়া যায়নি।', 'Could not read the file.'), true); }
+    $('bulkFile').value = '';
+  };
+  $('bulkNames').onchange = () => {
+    const flag = $('bulkNames').checked ? 'b1' : 'b0';
+    let n = 0;
+    setLines(pointLines().map(line => {
+      const p = !isPlace(line) && readLine(line);
+      if (!p) return line;
+      n++;
+      return lineOf(p, { shape: p.shape || $('ptShape').value, fill: p.fill || $('ptColor').value, group: p.group || $('pointsName').value }, flag, p.label || 'S' + n);
+    }));
+  };
+  let sure = 0;
+  $('bulkClear').onclick = () => {
+    if (!sure) { sure = setTimeout(() => { sure = 0; sync(); }, 4000); $('bulkClear').textContent = L('নিশ্চিত? আবার চাপুন', 'Sure? Tap again'); return; }
+    clearTimeout(sure); sure = 0; say('bulkMsg', ''); setLines(pointLines().filter(isPlace));
+  };
+
+  $('placeAdd').onclick = () => {
+    const p = readPoint($('placeLoc').value);
+    if (!p) return say('placeMsg', L('Location এভাবে দিন: 23.81, 90.41', 'Enter the location like: 23.81, 90.41'), true);
+    const name = clean($('placeName').value) || kind, st = { shape: place.shape, fill: place.fill, group: clean(place.group) || kind };
+    $('placeName').value = $('placeLoc').value = '';
+    setLines(pointLines().concat(lineOf(p, st, 'p', name)));
+    say('placeMsg', L(`“${name}” যোগ হলো।`, `"${name}" added.`) + farNote([p]));
+  };
+  for (const id of ['placeName', 'placeLoc']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('placeAdd').click(); } });
+
+  /* count of samples and the short list of places */
+  function sync() {
+    const lines = pointLines(), n = lines.filter(l => !isPlace(l) && readLine(l)).length;
+    $('bulkClear').hidden = !n;
+    if (!sure) $('bulkClear').textContent = L(`🗑 সব sample মুছুন (${n})`, `🗑 Remove all samples (${n})`);
+    $('placeList').textContent = '';
+    lines.forEach((line, i) => {
+      const p = isPlace(line) && readLine(line);
+      if (!p) return;
+      const x = el('button', { type: 'button', textContent: '✕', title: L('মুছুন', 'Remove') });
+      x.onclick = () => { say('placeMsg', ''); setLines(pointLines().filter((_, k) => k !== i)); };
+      $('placeList').append(el('li', {}, icon(p.shape, p.fill), el('span', { textContent: p.label || p.group }), x));
+    });
+  }
+  $('points').addEventListener('input', sync);
+
+  /* only one of the two panels stays open */
+  const panels = [...document.querySelectorAll('details.samples, details.places')];
+  panels.forEach(d => d.addEventListener('toggle', () => { if (d.open) panels.forEach(o => { if (o !== d) o.open = false; }); }));
+
+  return { refresh() {
+    const b = pointLines().filter(l => !isPlace(l));
+    $('bulkNames').checked = !b.length || !/,b0(,[^\]]*)?\]\s*$/.test(b[b.length - 1]);
+    bulk.lang(); place.lang(); say('bulkMsg', ''); say('placeMsg', ''); paintKinds(); sync();
+  } };
+})();
 restore();
-if (!currentAoi()) parsePoints();
 setDark(store.get('dark2') === true);
 syncColors();
 setLang(store.get('lang2') || 'en');
+points_.refresh();
+$('lang').addEventListener('click', () => points_.refresh());
 $('noShp').onclick = () => { document.querySelector('[data-tab=name]').click(); $('q').focus(); };
 })();

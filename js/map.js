@@ -516,7 +516,7 @@ function compose(input, o) {
     const crowd = i => dots.filter(d => Math.hypot(d[0] - dots[i][0], d[1] - dots[i][1]) < F * 6).length;
     const near = (r, d) => [Math.max(r.x, Math.min(d[0], r.x + r.w)), Math.max(r.y, Math.min(d[1], r.y + r.h))];
     let hidden = 0;
-    pts.map((p, i) => i).filter(i => pts[i].label).sort((p, q) => crowd(q) - crowd(p)).forEach(i => {
+    pts.map((p, i) => i).filter(i => pts[i].label && !pts[i].hide).sort((p, q) => crowd(q) - crowd(p)).forEach(i => {
       const p = pts[i], d = dots[i], f = F * (p.fs || 1), h = f * 1.3, w = textWidth(p.label, f, { bold: true, serif: o.serif }) + 1;
       let best;
       for (const strict of [true, false]) {
