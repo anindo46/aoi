@@ -112,14 +112,13 @@ async function addVillage(v) {
     const a = inside.find(z => norm(z.n) === norm(r[0])) || inside[0] || units.find(z => norm(z.n) === norm(r[0]));
     if (!a) throw new Error('no upazila');
     const name = r[2].replace(/ \(.*\)$/, ''), want = state.panels || 3;
-    state.multi = { id: a.id, levels: [], want, local: { [kind]: { name, rings, keys: [rowKey(r)] } } };
+    state.multi = { id: a.id, from: 'manual', levels: [], want, local: { [kind]: { name, rings, keys: [rowKey(r)] } } };
     const all = levelsOf(chainOf(a)), count = Math.min(want, all.length);
     state.multi.levels = all.slice(0, count); cuKind = null;
     state.picks = [a]; state.file = null; state.village = null; state.pts = [];
     setPanels(count); $('pair').value = 'b';
-    document.querySelector('[data-tab=custom]').click();
     changed(); fillCustom();
-    status(L(`${name} ম্যাপ তৈরি। এখান থেকে প্যানেল বদলাতে পারবেন।`, `${name} map is ready. You can change the panels here.`));
+    status(L(`${name} ম্যাপ তৈরি।`, `${name} map is ready.`));
   } catch (_) { status(L('গ্রাম/মৌজার ডাটা লোড হয়নি। আবার চেষ্টা করুন।', 'The village data did not load. Please try again.'), true); }
 }
 let cur = -1, found = [];
@@ -181,7 +180,10 @@ function interiorPoints(f) {
 const covers = (big, small) => { const p = interiorPoints(small); return p.length && p.filter(q => G.inside(big, q[0], q[1])).length / p.length > 0.7; };
 function add(a) {
   $('hits').hidden = true; $('q').value = '';
-  if (localAoi()) state.picks = []; /* a searched village is replaced, not merged with */
+  if (state.multi) { /* never merged with a Custom or searched-village map */
+    if (state.multi.from !== 'manual' || LOCAL.some(k => (state.multi.local || {})[k])) state.picks = [];
+    state.multi = null;
+  }
   if (state.picks.includes(a)) return status(L('এটা আগেই যোগ করা আছে।', 'Already added.'));
   const clash = state.picks.find(p => covers(p.f, a.f) || covers(a.f, p.f));
   if (clash) return status(L(`“${a.n}” আর “${clash.n}” একটার ভেতরে আরেকটা। আগে “${clash.n}” মুছে তারপর যোগ করুন।`, `"${a.n}" and "${clash.n}" overlap. Remove "${clash.n}" first.`), true);
@@ -210,6 +212,15 @@ function chips() {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'chipx'; b.textContent = '✕'; b.setAttribute('aria-label', 'Remove ' + label); b.onclick = remove;
     s.append(b); c.append(s);
   };
+  manualShow();
+  if (state.multi) {
+    if (state.multi.from === 'manual' && state.picks.length === 1) {
+      const local = LOCAL.map(k => (state.multi.local || {})[k]).find(Boolean), p = state.picks[0];
+      chip(local ? '🏡 ' + local.name : p.n + ' · ' + p.type, () => { state.multi = null; state.picks = []; autoPanels(); $('name').value = ''; changed(); });
+    }
+    $('borderRow').hidden = $('innerRow').hidden = true;
+    return;
+  }
   if (state.file) chip('📁 ' + state.file.n, () => { state.file = null; autoPanels(); changed(); });
   else if (state.village) chip('🏡 ' + state.village.name, () => { state.village = null; autoPanels(); changed(); });
   if (!state.file && !(state.village && state.village.aoi)) state.picks.forEach(a => chip(a.n + ' · ' + a.type, () => { state.picks = state.picks.filter(x => x !== a); state.village = null; state.pts = []; autoPanels(); changed(); }));
@@ -446,7 +457,7 @@ async function load(files) {
   status(L('ফাইল পড়া হচ্ছে...', 'Reading file...'));
   try {
     const r = await G.readFiles(files);
-    state.file = r.feature; state.village = null; state.picks = []; state.pts = []; autoPanels();
+    state.file = r.feature; state.multi = null; state.village = null; state.picks = []; state.pts = []; autoPanels();
     await changed(); if (r.warnings.length) status(r.warnings.join(' '), true);
   } catch (e) { status(e.message, true); }
 }
@@ -534,7 +545,7 @@ $('vApply').onclick = () => {
       v = { name, aoi: G.feature(name, [circle(p, km)]), point: null };
     }
   }
-  state.village = v; state.file = null; autoPanels();
+  state.village = v; state.multi = null; state.file = null; autoPanels();
   changed();
 };
 $('osm').onclick = async () => {
@@ -705,7 +716,7 @@ function fillSelects(c) {
 /* ---- the controls ---- */
 let cuKind = null;
 function fillCustom() {
-  const on = state.multi && state.picks.length === 1 && state.picks[0].id === state.multi.id && !state.file && !state.village;
+  const on = state.multi && state.multi.from !== 'manual' && state.picks.length === 1 && state.picks[0].id === state.multi.id && !state.file && !state.village;
   fillSelects(on ? chainOf(state.picks[0]) : {});
   $('cuMore').hidden = !on;
   if (!on) { cuKind = null; return; }
@@ -843,7 +854,7 @@ $('cuDel').onclick = () => {
 };
 function pickCustom(a) {
   if (!a) return;
-  const old = state.multi, want = (old && old.want) || 3;
+  const old = state.multi && state.multi.from !== 'manual' ? state.multi : null, want = (old && old.want) || 3;
   /* added boundaries belong to one upazila */
   state.multi = { id: a.id, levels: [], want, local: old && old.id === a.id ? old.local : {} };
   const all = levelsOf(chainOf(a)), count = Math.min(want, all.length);
@@ -855,6 +866,40 @@ function pickCustom(a) {
 $('cuDiv').onchange = () => pickCustom(byId.get($('cuDiv').value));
 $('cuDist').onchange = () => pickCustom(byId.get($('cuDist').value || $('cuDiv').value));
 $('cuUpa').onchange = () => pickCustom(byId.get($('cuUpa').value || $('cuDist').value));
+/* ---- Manual: tick which maps to show ---- */
+function manualShow() {
+  const box = $('mShow'), m = state.multi;
+  box.hidden = !(state.picks.length === 1 && !state.file && !state.village && (!m || m.from === 'manual'));
+  if (box.hidden) return;
+  const c = chainOf(state.picks[0]), avail = levelsOf(c);
+  let on;
+  if (m) on = chosenLevels(state.panels);
+  else { /* what the standard map shows before anything is ticked */
+    const second = state.panels === 2 && $('pair').value === 'c' ? 'country' : avail[1];
+    on = [...new Set([avail[0], second, 'country'])].slice(0, state.panels);
+  }
+  const list = $('mChips'); list.textContent = '';
+  ['country', 'division', 'district', 'upazila', 'mouza', 'gram'].filter(l => avail.includes(l)).forEach(l => {
+    const b = document.createElement('button'), checked = on.includes(l);
+    b.type = 'button'; b.textContent = (checked ? '✓ ' : '') + L(...LEVEL_NAME[l]); b.setAttribute('aria-pressed', checked);
+    b.onclick = () => {
+      if (checked && on.length === 1) return status(L('অন্তত একটা ম্যাপ রাখতে হবে।', 'Keep at least one map.'));
+      let next = checked ? on.filter(x => x !== l) : on.slice(), dropped = null;
+      if (!checked) {
+        if (next.length >= 3) dropped = next.splice(next[2] === 'country' ? 1 : 2, 1)[0];
+        next.push(l); next.sort((x, y) => RANK[y] - RANK[x]);
+      }
+      if (!state.multi) state.multi = { id: state.picks[0].id, from: 'manual', levels: [], want: state.panels, local: {} };
+      status('');
+      applyLevels(next); $('pairRow').hidden = true; chips();
+      if (dropped) status(L(`সর্বোচ্চ ৩টা, তাই “${LEVEL_NAME[dropped][0]}” বাদ গেল।`, `Up to 3 maps, so “${LEVEL_NAME[dropped][1]}” was removed.`));
+    };
+    list.append(b);
+  });
+}
+$$('#panels button').forEach(b => b.addEventListener('click', () => setTimeout(chips)));
+$('pair').addEventListener('change', () => manualShow());
+
 /* keep the tab in step with changes made elsewhere */
 $$('.tabs button').forEach(b => b.addEventListener('click', () => { if (b.dataset.tab === 'custom') fillCustom(); }));
 $$('#panels button').forEach(b => b.addEventListener('click', () => { if (state.multi) { state.multi.want = +b.dataset.n; save_(); } fillCustom(); }));
