@@ -63,23 +63,91 @@ function search(q) {
   }).filter(x => x.s).sort((p, q) => q.s - p.s || order[p.a.type] - order[q.a.type] || p.a.n.localeCompare(q.a.n)).slice(0, 30).map(x => x.a);
 }
 const where = a => a.type === 'District' ? '' : (a.u ? a.u + ', ' : '') + a.d;
+/* villages and mouzas: data/vsearch.json, loaded the first time someone searches */
+let vIndex = null, vState = '', vTimer = 0, vToken = 0;
+function loadVillages() {
+  if (vIndex || vState === 'load') return;
+  vState = 'load';
+  fetch('data/vsearch.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(j => {
+    vIndex = j.r.split('\n').filter(Boolean).map(line => {
+      const p = line.split('\t');
+      return { n: p[0], k: norm(p[0]), mauza: p[1] === '1', d: j.d[+p[2]], i: +p[3], u: p[4] || '' };
+    });
+    vState = '';
+    if (!$('hits').hidden) showHits();
+  }).catch(() => { vState = 'error'; if (!$('hits').hidden) showHits(); });
+}
+/* "harikhali" or "harikhali bagerhat": the last words may name the upazila or district */
+function searchVillages(q) {
+  const words = q.split(/[\s,]+/).filter(Boolean), tries = [[norm(q), '']];
+  for (let i = 1; i < words.length; i++) tries.push([norm(words.slice(0, i).join('')), norm(words.slice(i).join(''))]);
+  if (!vIndex || tries[0][0].length < 3) return [];
+  const best = [[], [], []];
+  for (const v of vIndex) {
+    let score = -1;
+    for (const [name, place] of tries) {
+      if (name.length < 3 || !v.k.includes(name)) continue;
+      if (place && !norm(v.u).startsWith(place) && !norm(v.d).startsWith(place)) continue;
+      const s = v.k === name ? 0 : v.k.startsWith(name) ? 1 : 2;
+      if (score < 0 || s < score) score = s;
+    }
+    if (score >= 0 && best[score].length < 40) best[score].push(v);
+  }
+  return best.flat().slice(0, 40);
+}
+/* make the map for one village / mouza, with its upazila and district */
+async function addVillage(v) {
+  const token = ++vToken, kind = v.mauza ? 'mouza' : 'gram';
+  $('hits').hidden = true; $('q').value = '';
+  status(L('লোড হচ্ছে…', 'Loading…'));
+  try {
+    const url = 'data/' + (v.mauza ? 'mauza' : 'vill') + '/' + encodeURIComponent(v.d) + '.json';
+    if (!cuCache[url]) { const res = await fetch(url); if (!res.ok) throw new Error(res.status); cuCache[url] = await res.json(); }
+    if (token !== vToken) return;
+    const r = cuCache[url][v.i], rings = [];
+    r[4].forEach(poly => poly.forEach(d => rings.push(decodeRing(d))));
+    const g = rings[0], x = g.reduce((s, p) => s + p[0], 0) / g.length, y = g.reduce((s, p) => s + p[1], 0) / g.length;
+    const units = areas.filter(z => z.type === 'Upazila' || z.type === 'Thana');
+    const inside = units.filter(z => G.inside(z.f, x, y));
+    const a = inside.find(z => norm(z.n) === norm(r[0])) || inside[0] || units.find(z => norm(z.n) === norm(r[0]));
+    if (!a) throw new Error('no upazila');
+    const name = r[2].replace(/ \(.*\)$/, ''), want = state.panels || 3;
+    state.multi = { id: a.id, levels: [], want, local: { [kind]: { name, rings, keys: [rowKey(r)] } } };
+    const all = levelsOf(chainOf(a)), count = Math.min(want, all.length);
+    state.multi.levels = all.slice(0, count); cuKind = null;
+    state.picks = [a]; state.file = null; state.village = null; state.pts = [];
+    setPanels(count); $('pair').value = 'b';
+    document.querySelector('[data-tab=custom]').click();
+    changed(); fillCustom();
+    status(L(`${name} ম্যাপ তৈরি। এখান থেকে প্যানেল বদলাতে পারবেন।`, `${name} map is ready. You can change the panels here.`));
+  } catch (_) { status(L('গ্রাম/মৌজার ডাটা লোড হয়নি। আবার চেষ্টা করুন।', 'The village data did not load. Please try again.'), true); }
+}
 let cur = -1, found = [];
 function showHits() {
-  found = search($('q').value); cur = -1;
-  const ul = $('hits'); ul.textContent = '';
-  ul.hidden = !$('q').value.trim();
-  if (!found.length) { const li = document.createElement('li'); li.textContent = L('কিছু পাওয়া যায়নি। বানান বদলে দেখুন, অথবা গ্রাম হলে 🏡 ট্যাব ব্যবহার করুন।', 'Nothing found. Try another spelling, or use the Village tab.'); ul.append(li); return; }
-  found.forEach(a => {
-    const li = document.createElement('li'); li.textContent = a.n + (a.bn ? ' · ' + a.bn : '');
-    const s = document.createElement('small'); s.textContent = a.type + (where(a) ? ' · ' + where(a) : ''); li.append(s);
-    li.onclick = () => add(a); ul.append(li);
-  });
+  const q = $('q').value.trim(), ul = $('hits');
+  cur = -1; found = []; ul.textContent = ''; ul.hidden = !q;
+  if (!q) return;
+  const item = (title, sub, pick) => {
+    const li = document.createElement('li'), s = document.createElement('small');
+    li.textContent = title; s.textContent = sub; li.append(s); li.onclick = pick; ul.append(li); found.push(pick);
+  };
+  const note = text => { const li = document.createElement('li'); li.textContent = text; ul.append(li); };
+  const hits = search(q), villages = searchVillages(q), k = norm(q.replace(WORDS, ''));
+  const showAreas = () => hits.forEach(a => item(a.n + (a.bn ? ' · ' + a.bn : ''), a.type + (where(a) ? ' · ' + where(a) : ''), () => add(a)));
+  const showVillages = () => villages.forEach(v => item(v.n, (v.mauza ? L('মৌজা', 'Mouza') : L('গ্রাম', 'Village')) + ' · ' + v.u + ', ' + v.d, () => addVillage(v)));
+  /* a district or upazila comes first only when its name really contains what was typed */
+  const direct = hits.some(a => [a.n, a.bn, a.old].some(x => x && norm(x).includes(k)));
+  if (direct || !villages.length) { showAreas(); showVillages(); } else { showVillages(); showAreas(); }
+  const english = /[a-z]{3}/i.test(q);
+  if (english && vState === 'load') note(L('গ্রাম ও মৌজা লোড হচ্ছে…', 'Loading villages and mouzas…'));
+  else if (english && vState === 'error') note(L('গ্রাম/মৌজার তালিকা লোড হয়নি।', 'The village list did not load.'));
+  else if (!found.length) note(L('কিছু পাওয়া যায়নি। গ্রাম বা মৌজার নাম English এ লিখুন।', 'Nothing found. Try another spelling.'));
 }
-$('q').oninput = showHits;
-$('q').onfocus = () => $('q').value && showHits();
+$('q').oninput = () => { loadVillages(); clearTimeout(vTimer); vTimer = setTimeout(showHits, 120); };
+$('q').onfocus = () => { loadVillages(); if ($('q').value) showHits(); };
 $('q').onkeydown = e => {
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!found.length) return; cur = (cur + (e.key === 'ArrowDown' ? 1 : -1) + found.length) % found.length; [...$('hits').children].forEach((li, i) => { li.classList.toggle('cur', i === cur); if (i === cur) li.scrollIntoView({ block: 'nearest' }); }); }
-  else if (e.key === 'Enter') { e.preventDefault(); if (found.length) add(found[Math.max(cur, 0)]); }
+  else if (e.key === 'Enter') { e.preventDefault(); if (found.length) found[Math.max(cur, 0)](); }
   else if (e.key === 'Escape') $('hits').hidden = true;
 };
 document.addEventListener('click', e => { if (!e.target.closest('.search')) $('hits').hidden = true; });
@@ -113,6 +181,7 @@ function interiorPoints(f) {
 const covers = (big, small) => { const p = interiorPoints(small); return p.length && p.filter(q => G.inside(big, q[0], q[1])).length / p.length > 0.7; };
 function add(a) {
   $('hits').hidden = true; $('q').value = '';
+  if (localAoi()) state.picks = []; /* a searched village is replaced, not merged with */
   if (state.picks.includes(a)) return status(L('এটা আগেই যোগ করা আছে।', 'Already added.'));
   const clash = state.picks.find(p => covers(p.f, a.f) || covers(a.f, p.f));
   if (clash) return status(L(`“${a.n}” আর “${clash.n}” একটার ভেতরে আরেকটা। আগে “${clash.n}” মুছে তারপর যোগ করুন।`, `"${a.n}" and "${clash.n}" overlap. Remove "${clash.n}" first.`), true);
