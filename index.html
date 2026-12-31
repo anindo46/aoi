@@ -181,6 +181,43 @@ aside section #reset{width:100%;margin-top:10px;padding:10px;border:0;border-rad
       <label class="check" id="innerRow" hidden><input type="checkbox" id="innerLines"> <span data-en="Show borders between merged areas">মার্জ করা এলাকার ভেতরের সীমানা দেখাও</span></label>
       <label class="check" id="borderRow" hidden><input type="checkbox" id="borderless"> <span data-en="Borderless (no boundary lines)">Borderless (কোনো সীমানা রেখা নয়)</span></label>
       <p id="status" role="status"></p>
+      <div id="smAddBar">
+      <details class="samples smBtn">
+        <summary><span class="smTitle">🧪 Bulk Samples<small data-en="Many samples at once">অনেক sample একসাথে</small></span></summary>
+        <p class="smStep" data-en="1. Paste from Excel or upload a CSV">১. Excel থেকে paste করুন বা CSV দিন</p>
+        <p class="hint" data-en="One per line: name, latitude, longitude">প্রতি লাইনে: নাম, latitude, longitude</p>
+        <textarea id="bulkText" rows="6" aria-label="name, latitude, longitude" placeholder="S1, 23.8103, 90.4125&#10;S2, 23.8150, 90.4201"></textarea>
+        <label class="smFile"><span data-en="📄 Upload CSV file">📄 CSV file দিন</span><input type="file" id="bulkFile" accept=".csv,.tsv,.txt"></label>
+        <p class="smStep" data-en="2. Symbol, colour and legend name (for all)">২. সবার symbol, রং ও legend-এর নাম</p>
+        <div id="bulkStyle"></div>
+        <label class="check"><input type="checkbox" id="bulkNames" checked> <span data-en="Show sample names on map">ম্যাপে sample-এর নাম দেখাও</span></label>
+        <button type="button" id="bulkAdd" class="smGo" data-en="Put on map">ম্যাপে বসান</button>
+        <p id="bulkMsg" class="smMsg" role="status"></p>
+        <p class="smStep" data-en="Or add one sample at a time">অথবা হাতে একটা একটা করে যোগ করুন</p>
+        <label><span data-en="Sample name (optional)">Sample-এর নাম (না দিলেও চলবে)</span><input id="oneName" placeholder="e.g. S1"></label>
+        <div class="two">
+          <label><span>Latitude</span><input id="oneLat" placeholder="23.8103"></label>
+          <label><span>Longitude</span><input id="oneLon" placeholder="90.4125"></label>
+        </div>
+        <button type="button" id="oneAdd" class="smGo" data-en="+ Add sample">+ Sample যোগ করুন</button>
+        <p id="oneMsg" class="smMsg" role="status"></p>
+        <details class="smFold" id="sampleBox" hidden><summary id="sampleSum"></summary><ul id="sampleList" class="smList"></ul></details>
+        <button type="button" id="bulkClear" class="smClear" hidden></button>
+      </details>
+      <details class="places smBtn">
+        <summary><span class="smTitle">📌 Add Places<small data-en="Camp, station, landmark">নিজের জায়গা: camp, station, landmark</small></span></summary>
+        <p class="smStep" data-en="1. Choose a type">১. ধরন বাছুন</p>
+        <div id="placeKinds" class="smGrid"></div>
+        <button type="button" id="placeMore" aria-expanded="false"></button>
+        <p class="smStep" data-en="2. Name and location">২. নাম ও location দিন</p>
+        <label><span data-en="Name">নাম</span><input id="placeName" placeholder="e.g. Base camp 1"></label>
+        <label><span>Location (latitude, longitude)</span><input id="placeLoc" placeholder="23.81, 90.41"></label>
+        <button type="button" id="placeAdd" class="smGo" data-en="Add">যোগ করুন</button>
+        <p id="placeMsg" class="smMsg" role="status"></p>
+        <ul id="placeList"></ul>
+        <details class="smFold"><summary data-en="Change symbol, colour or legend name">Symbol, রং বা legend-এর নাম বদলান</summary><div id="placeStyle"></div></details>
+      </details>
+      </div>
       <button id="reset" type="button" data-en="🗑 Clear All">🗑 সব মুছুন</button>
     </section>
 
@@ -220,41 +257,6 @@ aside section #reset{width:100%;margin-top:10px;padding:10px;border:0;border-rad
           <label>Outline thickness<select id="haloW"><option value="0.14">Thin</option><option value="0.26" selected>Medium</option><option value="0.42">Thick</option></select></label>
         </div>
       </div>
-      <details class="samples smBtn">
-        <summary><span class="smTitle">🧪 Bulk Samples<small data-en="Many samples at once">অনেক sample একসাথে</small></span></summary>
-        <p class="smStep" data-en="1. Paste from Excel or upload a CSV">১. Excel থেকে paste করুন বা CSV দিন</p>
-        <p class="hint" data-en="One per line: name, latitude, longitude">প্রতি লাইনে: নাম, latitude, longitude</p>
-        <textarea id="bulkText" rows="6" aria-label="name, latitude, longitude" placeholder="S1, 23.8103, 90.4125&#10;S2, 23.8150, 90.4201"></textarea>
-        <label class="smFile"><span data-en="📄 Upload CSV file">📄 CSV file দিন</span><input type="file" id="bulkFile" accept=".csv,.tsv,.txt"></label>
-        <p class="smStep" data-en="2. Symbol, colour and legend name (for all)">২. সবার symbol, রং ও legend-এর নাম</p>
-        <div id="bulkStyle"></div>
-        <label class="check"><input type="checkbox" id="bulkNames" checked> <span data-en="Show sample names on map">ম্যাপে sample-এর নাম দেখাও</span></label>
-        <button type="button" id="bulkAdd" class="smGo" data-en="Put on map">ম্যাপে বসান</button>
-        <p id="bulkMsg" class="smMsg" role="status"></p>
-        <p class="smStep" data-en="Or add one sample at a time">অথবা হাতে একটা একটা করে যোগ করুন</p>
-        <label><span data-en="Sample name (optional)">Sample-এর নাম (না দিলেও চলবে)</span><input id="oneName" placeholder="e.g. S1"></label>
-        <div class="two">
-          <label><span>Latitude</span><input id="oneLat" placeholder="23.8103"></label>
-          <label><span>Longitude</span><input id="oneLon" placeholder="90.4125"></label>
-        </div>
-        <button type="button" id="oneAdd" class="smGo" data-en="+ Add sample">+ Sample যোগ করুন</button>
-        <p id="oneMsg" class="smMsg" role="status"></p>
-        <details class="smFold" id="sampleBox" hidden><summary id="sampleSum"></summary><ul id="sampleList" class="smList"></ul></details>
-        <button type="button" id="bulkClear" class="smClear" hidden></button>
-      </details>
-      <details class="places smBtn">
-        <summary><span class="smTitle">📌 Add Places<small data-en="Camp, station, landmark">নিজের জায়গা: camp, station, landmark</small></span></summary>
-        <p class="smStep" data-en="1. Choose a type">১. ধরন বাছুন</p>
-        <div id="placeKinds" class="smGrid"></div>
-        <button type="button" id="placeMore" aria-expanded="false"></button>
-        <p class="smStep" data-en="2. Name and location">২. নাম ও location দিন</p>
-        <label><span data-en="Name">নাম</span><input id="placeName" placeholder="e.g. Base camp 1"></label>
-        <label><span>Location (latitude, longitude)</span><input id="placeLoc" placeholder="23.81, 90.41"></label>
-        <button type="button" id="placeAdd" class="smGo" data-en="Add">যোগ করুন</button>
-        <p id="placeMsg" class="smMsg" role="status"></p>
-        <ul id="placeList"></ul>
-        <details class="smFold"><summary data-en="Change symbol, colour or legend name">Symbol, রং বা legend-এর নাম বদলান</summary><div id="placeStyle"></div></details>
-      </details>
       <details class="smFold smLook">
         <summary data-en="Point size and lettering">Point-এর size ও লেখা</summary>
         <div class="two">
@@ -379,7 +381,7 @@ try {
   }
 } catch (e) {}
 </script>
-<script src="js/app.js?v=14"></script>
+<script src="js/app.js?v=15"></script>
 <dialog id="smAbout">
   <h3>Anindo Paul Sourav</h3>
   <p>Geology and Mining researcher at the University of Barishal, Bangladesh, and creator of StudyMap Studio.</p>
@@ -388,19 +390,14 @@ try {
   <form method="dialog"><button>Close</button></form>
 </dialog>
 <dialog id="smRep" aria-label="Export report">
-  <div class="smBar">
-    <button type="button" data-range="today" aria-pressed="false">আজ</button><button type="button" data-range="week" aria-pressed="false">৭ দিন</button>
-    <button type="button" data-range="month" aria-pressed="false">এই মাস</button><button type="button" data-range="life" aria-pressed="true">Lifetime</button>
-  </div>
-  <div class="smBar">
-    <button type="button" data-src="all" aria-pressed="true">সবার (online)</button><button type="button" data-src="me" aria-pressed="false">এই ডিভাইস</button>
-    <button type="button" data-type="bar" aria-pressed="true">📊 Bar</button><button type="button" data-type="pie" aria-pressed="false">🥧 Pie</button>
-    <button type="button" id="smPng">⬇ Report PNG</button><button type="button" id="smCsv">⬇ CSV</button><button type="button" id="smClose">✕</button>
-  </div>
-  <p id="smNote" role="status"></p>
-  <canvas id="smCv" aria-label="Export report charts"></canvas>
+<div class="smHead"><h3>📊 Export Report</h3><button type="button" id="smClose">✕ বন্ধ করুন</button></div>
+<div class="smBody">
+<div class="smBar"><div class="smSeg"><button type="button" data-range="today" aria-pressed="false">আজ</button><button type="button" data-range="week" aria-pressed="false">৭ দিন</button><button type="button" data-range="month" aria-pressed="false">এই মাস</button><button type="button" data-range="life" aria-pressed="true">Lifetime</button></div><div class="smSeg"><button type="button" data-src="all" aria-pressed="true">সবার (online)</button><button type="button" data-src="me" aria-pressed="false">এই ডিভাইস</button></div><div class="smSeg"><button type="button" data-type="bar" aria-pressed="true">📊 Bar</button><button type="button" data-type="pie" aria-pressed="false">🥧 Pie</button></div><div class="smSeg"><button type="button" id="smPng">⬇ PNG</button><button type="button" id="smCsv">⬇ CSV</button></div></div>
+<p id="smNote" role="status"></p>
+<canvas id="smCv" aria-label="Export report charts"></canvas>
+</div>
 </dialog>
-<script src="js/report.js?v=2"></script>
+<script src="js/report.js?v=3"></script>
 
 <div id="smMenu" hidden>
   <button type="button" data-go="png">PNG</button><button type="button" data-go="jpg">JPG</button><button type="button" data-go="tiff">TIFF</button>
@@ -640,6 +637,40 @@ main .tabs button{width:100%;margin:0}
 #tab-name .search ul#hits{max-height:320px;overflow-y:auto}
 @media(min-width:901px){#result>#downloads{order:-3;position:sticky;top:0;z-index:20}}
 #mShow{margin-top:10px}#mShow[hidden]{display:none}#mShow .m-h{margin:0 0 6px;font-weight:700;font-size:13px}
+</style>
+<style>
+/* report */
+#smRep{width:min(96vw,1040px);max-height:92vh;padding:0}
+#smRep .smHead{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--line)}
+#smRep .smHead h3{margin:0;font-size:17px}
+#smClose{margin:0;padding:9px 16px;border:0;border-radius:8px;background:#c62828;color:#fff;font-weight:700;cursor:pointer;white-space:nowrap}
+#smRep .smBody{padding:14px 16px}
+.smBar{gap:8px;margin:0 0 10px}
+.smSeg{display:flex;flex:1 1 auto;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.smBar .smSeg button{flex:1;margin:0;padding:9px 12px;border:0;border-radius:0;background:var(--card);color:inherit;white-space:nowrap}
+.smBar .smSeg button+button{border-left:1px solid var(--line)}
+.smBar .smSeg button[aria-pressed=true]{background:#14324d;color:#fff;font-weight:700}
+#smNote{margin:0 0 10px;font-size:13px}#smNote:empty{display:none}
+#smCv{border:1px solid var(--line)}
+/* দুই sample button */
+#smAddBar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+#smAddBar:has(>details[open]){grid-template-columns:minmax(0,1fr)}
+aside #smAddBar>details.smBtn{margin:0}
+aside #smAddBar>details.smBtn>summary{box-sizing:border-box}
+aside #smAddBar>details.smBtn:not([open])>summary{height:100%}
+/* page alignment ও polish */
+aside>section{border-radius:14px;box-shadow:0 2px 10px #0000000f}
+aside section h3{display:flex;align-items:center;gap:8px}
+aside input:not([type=checkbox]):not([type=color]):not([type=file]),aside select,aside textarea{box-sizing:border-box;width:100%;border-radius:8px}
+aside section button{border-radius:8px}
+.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}
+.checks label{display:flex;align-items:center;gap:7px;margin:0}
+.checks input{flex:none;margin:0}
+.head-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.work .card{border-radius:14px}
+#downloads{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+footer{text-align:center}footer p{max-width:760px;margin-left:auto;margin-right:auto}
+:is(button,input,select,summary,a):focus-visible{outline:3px solid #f2b84b;outline-offset:2px}
 </style>
 </body>
 </html>
