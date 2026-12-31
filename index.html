@@ -97,21 +97,16 @@ aside section #reset{width:100%;margin-top:10px;padding:10px;border:0;border-rad
       </div>
 
       <div class="tab" id="tab-custom" hidden>
-        <p class="cu-h" data-en="1. Choose the place">১. জায়গা বাছুন</p>
+        <p class="cu-h" data-en="1. How many panels">১. কয়টা প্যানেল</p>
+        <div id="cuCount" class="cu-chips"></div>
+        <p class="cu-h" data-en="2. Set each panel">২. প্যানেল ধরে ধরে বাছুন</p>
+        <ol id="cuRows" class="cu-list"></ol>
+        <div id="cuHome" hidden><div id="cuPlace">
         <label><span data-en="Division">বিভাগ</span><select id="cuDiv"></select></label>
         <label><span data-en="District">জেলা</span><select id="cuDist"></select></label>
         <label><span data-en="Upazila / Thana">উপজেলা / থানা</span><select id="cuUpa"></select></label>
+        </div></div>
         <div id="cuMore" hidden>
-          <p class="cu-h" data-en="Quick templates">তৈরি টেমপ্লেট</p>
-          <div id="cuTpl" class="cu-chips">
-            <button type="button" data-t="upazila,district,country" data-en="Location map">লোকেশন ম্যাপ</button>
-            <button type="button" data-t="gram,upazila,district" data-en="Village detail">গ্রামের বিস্তারিত</button>
-            <button type="button" data-t="upazila,country" data-en="Simple">সাধারণ</button>
-          </div>
-          <p class="cu-h" data-en="2. How many panels">২. কয়টা প্যানেল</p>
-          <div id="cuCount" class="cu-chips"></div>
-          <p class="cu-h" data-en="3. Set each panel">৩. প্যানেল ধরে ধরে বাছুন</p>
-          <ol id="cuRows" class="cu-list"></ol>
           <div id="cuEdit" class="cu-edit" hidden>
             <p class="cu-h" id="cuTitle"></p>
             <label><span data-en="Union / Municipality">ইউনিয়ন / পৌরসভা</span><select id="cuUnion"></select></label>
@@ -125,6 +120,12 @@ aside section #reset{width:100%;margin-top:10px;padding:10px;border:0;border-rad
           <div id="cuAlt" class="cu-edit" hidden>
             <label><span data-en="District or upazila for this panel">এই প্যানেলের জেলা বা উপজেলা</span><input type="search" id="cuAltQ" autocomplete="off"></label>
             <div id="cuAltList"></div>
+          </div>
+          <p class="cu-h" data-en="Quick templates">তৈরি টেমপ্লেট</p>
+          <div id="cuTpl" class="cu-chips">
+            <button type="button" data-t="upazila,district,country" data-en="Location map">লোকেশন ম্যাপ</button>
+            <button type="button" data-t="gram,upazila,district" data-en="Village detail">গ্রামের বিস্তারিত</button>
+            <button type="button" data-t="upazila,country" data-en="Simple">সাধারণ</button>
           </div>
           <div class="cu-row"><button type="button" id="cuUndo" data-en="↶ Undo" disabled>↶ আগের অবস্থা</button></div>
         </div>
@@ -381,13 +382,24 @@ try {
   }
 } catch (e) {}
 </script>
-<script src="js/app.js?v=15"></script>
-<dialog id="smAbout">
-  <h3>Anindo Paul Sourav</h3>
-  <p>Geology and Mining researcher at the University of Barishal, Bangladesh, and creator of StudyMap Studio.</p>
-  <p>First author of a 2026 article in <i>Coastal Engineering</i> (Elsevier) on shoreline change of Bhola Island. Works on coastal and river dynamics, GIS, remote sensing and machine learning.</p>
-  <p><b>⚠ Please don't copy.</b> This tool, its design and code are his own work. © 2026, all rights reserved.</p>
-  <form method="dialog"><button>Close</button></form>
+<script src="js/app.js?v=16"></script>
+<dialog id="smAbout" aria-labelledby="abName">
+  <div class="abHead">
+    <div class="abMono" aria-hidden="true">APS</div>
+    <div><h3 id="abName">Anindo Paul Sourav</h3><p>Geology &amp; Mining researcher<br>University of Barishal, Bangladesh</p></div>
+  </div>
+  <div class="abBody">
+    <p>Creator of <b>StudyMap Studio</b>.</p>
+    <dl>
+      <dt>Education</dt><dd>B.Sc. (Honours) in Geology &amp; Mining, 2022–2026</dd>
+      <dt>Position</dt><dd>Graduate Research Assistant, Geochemical Research Laboratory</dd>
+      <dt>Publication</dt><dd>First author, <i>Coastal Engineering</i> (Elsevier), 2026: shoreline change of Bhola Island</dd>
+      <dt>Research</dt><dd>Coastal and river dynamics, GIS, remote sensing, machine learning</dd>
+    </dl>
+    <a class="abMail" href="mailto:anindo.glm@gmail.com">✉ anindo.glm@gmail.com</a>
+    <p class="abNote">© 2026. All rights reserved. Please do not copy this tool, its design or code.</p>
+    <form method="dialog"><button>✕ Close</button></form>
+  </div>
 </dialog>
 <dialog id="smRep" aria-label="Export report">
 <div class="smHead"><h3>📊 Export Report</h3><button type="button" id="smClose">✕ বন্ধ করুন</button></div>
@@ -671,6 +683,30 @@ aside section button{border-radius:8px}
 #downloads{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 footer{text-align:center}footer p{max-width:760px;margin-left:auto;margin-right:auto}
 :is(button,input,select,summary,a):focus-visible{outline:3px solid #f2b84b;outline-offset:2px}
+</style>
+<style>
+/* custom panel boxes */
+.cu-list{gap:10px}
+.cu-list li{gap:8px;min-width:0}
+.cu-no{display:block;margin:-10px -10px 0;padding:7px 10px;border-radius:7px 7px 0 0;background:#0f766e;color:#fff;font-size:13.5px}
+.cu-what{font-size:13px;font-weight:600}
+#cuPlace{display:grid;gap:8px;min-width:0}
+#cuPlace label{display:block;margin:0}
+.cu-list .hint{margin:0}
+/* about card */
+#smAbout{width:min(94vw,460px);padding:0;overflow-x:hidden}
+.abHead{display:flex;align-items:center;gap:14px;padding:20px;background:#14324d;color:#fff}
+.abMono{flex:none;display:grid;place-items:center;width:62px;height:62px;border:3px solid #e0975a;border-radius:50%;font-weight:700;letter-spacing:1px}
+.abHead h3{margin:0 0 3px;font-size:20px;color:#fff}
+.abHead p{margin:0;font-size:13px;line-height:1.5;color:#d5e1ec}
+.abBody{padding:16px 20px 20px;font-size:14px;line-height:1.55}
+.abBody>p{margin:0 0 12px}
+.abBody dl{display:grid;grid-template-columns:96px minmax(0,1fr);margin:0 0 14px}
+.abBody dt,.abBody dd{margin:0;padding:8px 0;border-top:1px solid var(--line)}
+.abBody dt{font-weight:700}
+.abMail{display:block;padding:10px;border:1px solid var(--line);border-radius:8px;text-align:center;overflow-wrap:anywhere;color:inherit}
+.abBody .abNote{margin:12px 0;font-size:12px;opacity:.75;text-align:center}
+.abBody form button{width:100%;padding:10px;border:0;border-radius:8px;background:#c62828;color:#fff;font-weight:700;cursor:pointer}
 </style>
 </body>
 </html>
