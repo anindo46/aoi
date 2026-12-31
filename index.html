@@ -708,5 +708,307 @@ footer{text-align:center}footer p{max-width:760px;margin-left:auto;margin-right:
 .abBody .abNote{margin:12px 0;font-size:12px;opacity:.75;text-align:center}
 .abBody form button{width:100%;padding:10px;border:0;border-radius:8px;background:#c62828;color:#fff;font-weight:700;cursor:pointer}
 </style>
+<!-- ===== Calendar header theme: shudhu title panel. Bondho korte ei block muche din. ===== -->
+<style>
+header.smT{isolation:isolate;background:var(--t-bg)!important;color:#fff!important;-webkit-tap-highlight-color:transparent}
+header.smT h1,header.smT h1 span,header.smT .tag,header.smT .by,header.smT .by a{color:#fff!important;-webkit-text-fill-color:#fff;text-shadow:0 1px 3px #000a}
+header.smT h1 span{color:var(--t-ac)!important;-webkit-text-fill-color:var(--t-ac)}
+header.smT .head-actions .chip{background:#0006!important;border-color:#fff8!important;color:#fff!important}
+header.smT .logo{filter:drop-shadow(0 0 6px var(--t-ac))}
+.smFx{position:absolute;left:0;top:0;width:100%;height:100%;z-index:-1;pointer-events:none;border-radius:inherit}
+.smGreet{display:inline-block;margin:5px 0 0;padding:3px 11px;border:1px solid var(--t-ac);border-radius:999px;background:#0007;color:#fff;font-size:12.5px;font-weight:700;line-height:1.5;cursor:pointer;user-select:none;animation:smIn .6s ease-out}
+.smGreet[hidden]{display:none}
+.smGreet .e,html[lang=en] .smGreet .b{display:none}html[lang=en] .smGreet .e{display:inline}
+@keyframes smIn{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){.smGreet{animation:none}}
+@media print{.smFx,.smGreet{display:none}}
+</style>
+<script>
+(function () {
+  'use strict';
+  var header = document.querySelector('header');
+  if (!header || !window.requestAnimationFrame) return;
+
+  /* ---------- থিম: bg, accent, পড়ন্ত জিনিস, রং, সাজ, বাংলা, English ---------- */
+  function T(a, b, ac, fall, col, deco, bn, en) {
+    return { bg: 'linear-gradient(120deg,' + a + ',' + b + ')', ac: ac, fall: fall, col: col.split(' '), deco: deco, bn: bn, en: en };
+  }
+  var TH = {
+    newyear:   T('#0b1030', '#3b1763', '#ffd166', 'confetti', '#ffd166 #ff5d8f #4cc9f0 #b8f25a #fff', 'fireworks', '🎆 শুভ নববর্ষ {y}', '🎆 Happy New Year {y}'),
+    christmas: T('#062b22', '#6e1420', '#ffd97a', 'snow', '#fff #dff1ff', 'xmas', '🎄 শুভ বড়দিন ও শীতের শুভেচ্ছা', '🎄 Merry Christmas & happy winter'),
+    winter:    T('#0c2340', '#2d5f86', '#bfe6ff', 'snow', '#fff #cfe9ff', 'mist', '❄️ শীতের শুভেচ্ছা', '❄️ Happy winter'),
+    eidfitr:   T('#04261f', '#0d5c4a', '#ffd97a', 'star', '#ffe9a8 #fff', 'eid', '🌙 ঈদ মোবারক', '🌙 Eid Mubarak'),
+    eidadha:   T('#1b1442', '#0f5257', '#ffd97a', 'star', '#ffe9a8 #fff', 'eid', '🌙 ঈদুল আজহা মোবারক', '🌙 Eid al-Adha Mubarak'),
+    boishakh:  T('#8f1414', '#b85000', '#ffe27a', 'petal', '#fff #ffd23f #ff8fab #9be15d', 'bunting', '🌸 শুভ নববর্ষ, পহেলা বৈশাখ', '🌸 Shubho Noboborsho (Pohela Boishakh)'),
+    durga:     T('#7a0c1e', '#b4441a', '#ffd97a', 'petal', '#fff #ffb347 #ff6b6b', 'diya', '🪔 শারদীয় দুর্গাপূজার শুভেচ্ছা', '🪔 Happy Durga Puja'),
+    victory:   T('#00382a', '#006a4e', '#ffd166', 'confetti', '#f42a41 #fff #7ee2a8', 'flag', '🇧🇩 মহান বিজয় দিবস', '🇧🇩 Victory Day'),
+    freedom:   T('#00382a', '#006a4e', '#ffd166', 'confetti', '#f42a41 #fff #7ee2a8', 'flag', '🇧🇩 মহান স্বাধীনতা দিবস', '🇧🇩 Independence Day'),
+    ekushey:   T('#050505', '#2b0b0e', '#ff6b6b', 'petal', '#d7263d #f46036 #fff', 'sun', '🌺 অমর একুশে, আন্তর্জাতিক মাতৃভাষা দিবস', '🌺 International Mother Language Day'),
+    falgun:    T('#8a3b00', '#a3174f', '#ffe27a', 'petal', '#ffd23f #ff9f1c #ff5d8f', '', '🌼 পহেলা ফাল্গুন ও ভালোবাসা দিবস', '🌼 Pohela Falgun & Valentine’s Day'),
+    women:     T('#3d1466', '#8c2a7a', '#ffc2e2', 'petal', '#ffc2e2 #e0aaff #fff', '', '💜 আন্তর্জাতিক নারী দিবস', '💜 International Women’s Day'),
+    water:     T('#032b4f', '#0a6c8f', '#8ff0ff', 'drop', '#bdf4ff #fff', 'waves', '💧 বিশ্ব পানি দিবস', '💧 World Water Day'),
+    river:     T('#032b4f', '#0a6c8f', '#8ff0ff', 'drop', '#bdf4ff #fff', 'waves', '🏞️ বিশ্ব নদী দিবস', '🏞️ World Rivers Day'),
+    earth:     T('#06301f', '#0b4f7a', '#a8f08a', 'leaf', '#a8f08a #5fd38d #d9f99d', 'hills', '🌍 বিশ্ব ধরিত্রী দিবস', '🌍 Earth Day'),
+    environ:   T('#06301f', '#2f6b2a', '#c6f36b', 'leaf', '#a8f08a #5fd38d #d9f99d', 'hills', '🌳 বিশ্ব পরিবেশ দিবস', '🌳 World Environment Day'),
+    mayday:    T('#5c0b0b', '#a12a12', '#ffd166', 'star', '#ffd166 #fff', '', '✊ মহান মে দিবস', '✊ May Day'),
+    rabindra:  T('#4a2500', '#8a5a12', '#ffe3a3', 'petal', '#fff #ffe3a3 #ffb4a2', '', '🪷 রবীন্দ্র জয়ন্তী', '🪷 Rabindra Jayanti'),
+    nazrul:    T('#3a0d3f', '#8a1c3b', '#ffd97a', 'petal', '#ff8fab #ffd97a #fff', '', '✒️ নজরুল জয়ন্তী', '✒️ Nazrul Jayanti'),
+    borsha:    T('#0d1b2a', '#2b4c6f', '#9ad1ff', 'rain', '#bfe0ff', 'waves', '🌧️ পহেলা আষাঢ়, বর্ষার শুভেচ্ছা', '🌧️ Welcome, monsoon'),
+    teacher:   T('#1d2b53', '#44508c', '#ffd97a', 'star', '#ffd97a #fff', '', '📚 বিশ্ব শিক্ষক দিবস', '📚 World Teachers’ Day'),
+    gis:       T('#082032', '#0f766e', '#7ef0c8', 'pin', '#ff6b6b #ffd166 #7ef0c8', 'grid', '🗺️ বিশ্ব GIS দিবস', '🗺️ GIS Day'),
+    soil:      T('#2d1b0e', '#6b4423', '#e8c48a', 'leaf', '#c9e265 #e8c48a', 'hills', '🌱 বিশ্ব মৃত্তিকা দিবস', '🌱 World Soil Day'),
+    mountain:  T('#10243e', '#476a8a', '#e2f1ff', 'snow', '#fff', 'hills', '⛰️ আন্তর্জাতিক পর্বত দিবস', '⛰️ International Mountain Day'),
+    ramadan:   T('#14103a', '#3b2a6b', '#ffd97a', 'star', '#ffe9a8 #fff', 'eid', '🌙 রমজান মোবারক', '🌙 Ramadan Mubarak'),
+    milad:     T('#04261f', '#14604a', '#e9f5a8', 'star', '#e9f5a8 #fff', 'eid', '🕌 পবিত্র ঈদে মিলাদুন্নবী', '🕌 Eid-e-Miladunnabi')
+  };
+
+  /* ---------- ক্যালেন্ডার ---------- */
+  var DAY = 864e5;
+  /* বিজয়া দশমী (প্রতি বছর বদলায়)। ২০৩০-এর পরে এখানে নতুন তারিখ যোগ করুন। */
+  var DASHAMI = { 2026: [10, 21], 2027: [10, 9], 2028: [9, 27], 2029: [10, 16], 2030: [10, 6] };
+  var FIXED = { '2-14': 'falgun', '3-8': 'women', '3-22': 'water', '4-22': 'earth', '5-1': 'mayday', '5-8': 'rabindra', '5-25': 'nazrul', '6-5': 'environ', '6-15': 'borsha', '10-5': 'teacher', '12-5': 'soil', '12-11': 'mountain' };
+  var hijriFmt = null;
+  try {
+    hijriFmt = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { timeZone: 'UTC', month: 'numeric', day: 'numeric' });
+    if (hijriFmt.resolvedOptions().calendar.indexOf('islamic') !== 0) hijriFmt = null;
+  } catch (e) {}
+  /* বাংলাদেশে সাধারণত সৌদির ১ দিন পরে, তাই আগের দিনের হিজরি তারিখ */
+  function hijri(t) {
+    if (!hijriFmt) return '';
+    var m = '', d = '';
+    hijriFmt.formatToParts(new Date(t - DAY)).forEach(function (p) { if (p.type === 'month') m = +p.value; if (p.type === 'day') d = +p.value; });
+    return m + '-' + d;
+  }
+  function pick(now) {
+    var y = now.getFullYear(), m = now.getMonth() + 1, d = now.getDate(), t = Date.UTC(y, m - 1, d), w = new Date(t).getUTCDay();
+    /* ১) ছোট দিবস: শুধু ১ দিন */
+    if (FIXED[m + '-' + d]) return FIXED[m + '-' + d];
+    if (m === 9 && w === 0 && d >= 22 && d <= 28) return 'river';
+    if (m === 11 && w === 3 && d >= 15 && d <= 21) return 'gis';
+    var h = hijri(t);
+    if (h === '9-1') return 'ramadan';
+    if (h === '3-12') return 'milad';
+    /* ২) বড় উৎসব: ৭ দিন */
+    var best = null, gap = 99;
+    function big(key, center) { var g = Math.abs(t - center) / DAY; if (g <= 3 && g < gap) { best = key; gap = g; } }
+    for (var k = -3; k <= 3; k++) {
+      var x = hijri(t + k * DAY);
+      if (x === '10-1') big('eidfitr', t + k * DAY);
+      if (x === '12-10') big('eidadha', t + k * DAY);
+    }
+    big('ekushey', Date.UTC(y, 1, 21));
+    big('freedom', Date.UTC(y, 2, 26));
+    big('boishakh', Date.UTC(y, 3, 14));
+    big('victory', Date.UTC(y, 11, 16));
+    if (DASHAMI[y]) big('durga', Date.UTC(y, DASHAMI[y][0] - 1, DASHAMI[y][1] - 3));
+    if (best) return best;
+    /* ৩) শীতকাল */
+    if ((m === 12 && d === 31) || (m === 1 && d <= 15)) return 'newyear';
+    if (m === 12) return 'christmas';
+    if (m === 1 || m === 2) return 'winter';
+    return '';
+  }
+
+  /* ---------- অ্যানিমেশন ---------- */
+  var cv = document.createElement('canvas'), ctx = cv.getContext && cv.getContext('2d');
+  if (!ctx) return;
+  cv.className = 'smFx'; cv.setAttribute('aria-hidden', 'true');
+  var greet = document.createElement('div'); greet.className = 'smGreet'; greet.hidden = true;
+  greet.innerHTML = '<span class="b"></span><span class="e"></span>';
+  var host = header.querySelector('.brand > div') || header;
+  host.appendChild(greet);
+  header.appendChild(cv);
+
+  var theme = null, key = '', W = 0, H = 0, parts = [], sparks = [], raf = 0, last = 0, time = 0, nextFire = 1, lastMove = 0, visible = true;
+  var still = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  var forced = (/[?&]theme=([a-z]+)/.exec(location.search) || [])[1];
+
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function any(list) { return list[Math.random() * list.length | 0]; }
+  function make(atTop) {
+    var f = theme.fall, rain = f === 'rain';
+    return { x: rnd(0, W), y: atTop ? -12 : rnd(0, H), s: rnd(2, 4.6), vy: rain ? rnd(190, 280) : f === 'star' ? rnd(3, 9) : rnd(14, 34),
+      vx: rain ? -28 : rnd(-8, 8), a: rnd(0, 6.28), va: rnd(-2, 2), c: any(theme.col) };
+  }
+  function seed() {
+    parts = [];
+    var n = Math.max(16, Math.min(60, Math.round(W * H / (theme.fall === 'snow' || theme.fall === 'rain' ? 2600 : 4200))));
+    for (var i = 0; i < n; i++) parts.push(make(false));
+  }
+  function shape(type, p) {
+    var s = p.s;
+    ctx.fillStyle = ctx.strokeStyle = p.c;
+    ctx.beginPath();
+    if (type === 'snow') { ctx.arc(0, 0, s * .7, 0, 6.29); ctx.fill(); }
+    else if (type === 'confetti') { ctx.fillRect(-s, -s * .45, s * 2, s * .9 * Math.abs(Math.cos(p.a * 2)) + .6); }
+    else if (type === 'star') { for (var i = 0; i < 8; i++) { var r = i % 2 ? s * .35 : s * 1.2, q = i * .785; ctx.lineTo(Math.cos(q) * r, Math.sin(q) * r); } ctx.fill(); }
+    else if (type === 'petal') { ctx.ellipse(0, 0, s * 1.35, s * .7, 0, 0, 6.29); ctx.fill(); }
+    else if (type === 'leaf') { ctx.moveTo(-s * 1.6, 0); ctx.quadraticCurveTo(0, -s * 1.3, s * 1.6, 0); ctx.quadraticCurveTo(0, s * 1.3, -s * 1.6, 0); ctx.fill(); }
+    else if (type === 'drop') { ctx.moveTo(0, -s * 1.7); ctx.quadraticCurveTo(s * 1.2, s * .9, 0, s); ctx.quadraticCurveTo(-s * 1.2, s * .9, 0, -s * 1.7); ctx.fill(); }
+    else if (type === 'rain') { ctx.lineWidth = 1.2; ctx.moveTo(0, 0); ctx.lineTo(-s * .5, s * 3.2); ctx.stroke(); }
+    else if (type === 'pin') { ctx.arc(0, -s, s, 2.6, 6.83); ctx.lineTo(0, s * 1.4); ctx.fill(); }
+  }
+  function dot(x, y, r, c, al) { ctx.globalAlpha = al; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.29); ctx.fill(); }
+
+  /* পেছনের সাজ */
+  function deco() {
+    var d = theme.deco, i, x, y, ac = theme.ac;
+    ctx.globalAlpha = 1;
+    if (d === 'xmas') {
+      ctx.strokeStyle = '#ffffff55'; ctx.lineWidth = 1; ctx.beginPath();
+      for (x = 0; x < W + 44; x += 44) { ctx.moveTo(x, 0); ctx.quadraticCurveTo(x + 22, 15, x + 44, 0); }
+      ctx.stroke();
+      for (i = 0, x = 22; x < W; x += 44, i++) dot(x, 10, 3.2, ['#ff4d5e', '#ffd166', '#4cc9f0', '#80ed99'][i % 4], .6 + .4 * Math.sin(time * 3 + i * 1.7));
+      [[W - 18, 1], [W - 44, .7], [W - 66, .5]].forEach(function (q) {
+        var k = q[1]; ctx.globalAlpha = .45; ctx.fillStyle = '#1f9d63'; ctx.beginPath();
+        for (var j = 0; j < 3; j++) { ctx.moveTo(q[0], H - (44 - j * 10) * k); ctx.lineTo(q[0] - (9 + j * 4) * k, H - (26 - j * 10) * k); ctx.lineTo(q[0] + (9 + j * 4) * k, H - (26 - j * 10) * k); }
+        ctx.fill(); dot(q[0], H - 45 * k, 2.2, '#ffd97a', .9);
+      });
+    } else if (d === 'eid') {
+      x = W * .72; y = Math.min(34, H * .4);
+      dot(x, y, 24, ac, .1); ctx.globalAlpha = .9; ctx.fillStyle = ac; ctx.beginPath();
+      ctx.arc(x, y, 14, .5, 5.2); ctx.quadraticCurveTo(x - 9, y - 1, x + 12.3, y + 6.7); ctx.fill();
+      [.06, .56, .9].forEach(function (f, n) {
+        var sw = Math.sin(time * 1.3 + n * 2) * .12, len = 14 + n * 6;
+        ctx.save(); ctx.translate(W * f, 0); ctx.rotate(sw); ctx.globalAlpha = .7;
+        ctx.strokeStyle = ac; ctx.fillStyle = ac; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, len); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, len); ctx.lineTo(7, len + 8); ctx.lineTo(4, len + 19); ctx.lineTo(-4, len + 19); ctx.lineTo(-7, len + 8); ctx.fill();
+        dot(0, len + 11, 3, '#fff', .9); ctx.restore();
+      });
+    } else if (d === 'bunting') {
+      for (i = 0, x = 0; x < W; x += 24, i++) {
+        y = 3 * Math.sin(time * 2 + i * .8);
+        ctx.globalAlpha = .85; ctx.fillStyle = ['#fff', '#ffd23f', '#2ec4b6', '#ff8fab'][i % 4];
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 20, 0); ctx.lineTo(x + 10, 14 + y); ctx.fill();
+      }
+    } else if (d === 'diya') {
+      for (x = 30; x < W; x += 90) {
+        var f = Math.sin(time * 7 + x) * 1.5;
+        dot(x, H - 11, 11 + f, '#ffb347', .18); ctx.globalAlpha = .9; ctx.fillStyle = '#ffd166';
+        ctx.beginPath(); ctx.ellipse(x, H - 11, 2.4, 5 + f, 0, 0, 6.29); ctx.fill();
+        ctx.fillStyle = '#c65f2d'; ctx.beginPath(); ctx.arc(x, H - 7, 8, 0, 3.15); ctx.fill();
+      }
+    } else if (d === 'flag' || d === 'sun') {
+      var R = Math.min(H * .42, 46) * (1 + .03 * Math.sin(time * 1.6));
+      dot(W * .72, H * .55, R * 1.35, '#f42a41', .18); dot(W * .72, H * .55, R, '#f42a41', .6);
+    } else if (d === 'mist') {
+      for (i = 0; i < 5; i++) dot((i * W / 4 + time * 8) % (W + 120) - 60, H + 18, 46, '#fff', .09);
+    } else if (d === 'waves') {
+      for (i = 0; i < 3; i++) {
+        ctx.globalAlpha = .12 + i * .05; ctx.fillStyle = ac; ctx.beginPath(); ctx.moveTo(0, H);
+        for (x = 0; x <= W + 12; x += 12) ctx.lineTo(x, H - 16 + i * 4 + Math.sin(x * .025 + time * (1.2 + i * .5) + i * 2) * 5);
+        ctx.lineTo(W, H); ctx.fill();
+      }
+    } else if (d === 'hills') {
+      for (i = 0; i < 2; i++) {
+        ctx.globalAlpha = .14 + i * .08; ctx.fillStyle = ac; ctx.beginPath(); ctx.moveTo(0, H);
+        for (x = 0; x <= W + 60; x += 60) ctx.lineTo(x, H - 10 - ((x / 60 + i) % 2 ? 24 - i * 10 : 6));
+        ctx.lineTo(W, H); ctx.fill();
+      }
+    } else if (d === 'grid') {
+      ctx.globalAlpha = .13; ctx.strokeStyle = ac; ctx.lineWidth = 1; ctx.beginPath();
+      for (x = time * 6 % 32; x < W; x += 32) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+      for (y = 16; y < H; y += 32) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+      ctx.stroke();
+    }
+  }
+
+  /* আতশবাজি / ছড়িয়ে পড়া */
+  function burst(x, y, n, power) {
+    var c = any(theme.col);
+    for (var i = 0; i < n && sparks.length < 220; i++) {
+      var q = rnd(0, 6.29), v = rnd(.3, 1) * power;
+      sparks.push({ x: x, y: y, vx: Math.cos(q) * v, vy: Math.sin(q) * v, s: rnd(1.6, 3.4), c: Math.random() < .6 ? c : any(theme.col), life: 1, a: q });
+    }
+  }
+  function draw(dt) {
+    var type = theme.fall, i, p;
+    ctx.clearRect(0, 0, W, H);
+    deco();
+    for (i = 0; i < parts.length; i++) {
+      p = parts[i];
+      p.a += p.va * dt; p.y += p.vy * dt; p.x += (p.vx + (type === 'rain' ? 0 : Math.sin(p.a) * 12)) * dt;
+      if (p.y > H + 14 || p.x < -20 || p.x > W + 20) { parts[i] = p = make(true); if (type === 'rain') p.x = rnd(0, W + 30); }
+      ctx.save(); ctx.translate(p.x, p.y);
+      if (type === 'confetti' || type === 'petal' || type === 'leaf') ctx.rotate(p.a);
+      ctx.globalAlpha = type === 'star' ? .35 + .6 * Math.abs(Math.sin(p.a * 2)) : .8;
+      shape(type, p);
+      ctx.restore();
+    }
+    for (i = sparks.length - 1; i >= 0; i--) {
+      p = sparks[i];
+      p.life -= dt * .85;
+      if (p.life <= 0) { sparks.splice(i, 1); continue; }
+      p.vx *= 1 - dt * 1.6; p.vy = p.vy * (1 - dt * 1.6) + 60 * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      dot(p.x, p.y, p.s * (.4 + .6 * p.life), p.c, p.life);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* ৩০ fps, আর দেখা না গেলে বন্ধ (ব্যাটারি ও lag বাঁচে) */
+  function loop(now) {
+    raf = requestAnimationFrame(loop);
+    if (now - last < 32) return;
+    var dt = Math.min((now - last) / 1000, .05);
+    last = now; time += dt;
+    if ((theme.deco === 'fireworks' || theme.deco === 'flag') && time > nextFire) {
+      burst(rnd(W * .15, W * .9), rnd(H * .15, H * .6), 30, 110); nextFire = time + rnd(1.4, 3);
+    }
+    draw(dt);
+  }
+  function run() {
+    var go = theme && visible && !document.hidden && !still.matches && W > 0;
+    if (go && !raf) { last = performance.now(); raf = requestAnimationFrame(loop); }
+    if (!go && raf) { cancelAnimationFrame(raf); raf = 0; }
+    if (theme && still.matches) { sparks = []; draw(0); }
+  }
+  function size() {
+    if (!theme) return;
+    var w = header.clientWidth, h = header.clientHeight, r = Math.min(window.devicePixelRatio || 1, 2);
+    if (w === W && h === H && cv.width === Math.round(w * r)) return;
+    W = w; H = h; cv.width = Math.round(w * r); cv.height = Math.round(h * r);
+    ctx.setTransform(r, 0, 0, r, 0, 0);
+    seed(); draw(0); run();
+  }
+  function apply() {
+    var now = new Date(), k = forced && TH.hasOwnProperty(forced) ? forced : pick(now);
+    var year = now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear();
+    if (k + year === key) return;
+    key = k + year; theme = TH[k] || null; sparks = []; W = H = 0;
+    header.classList.toggle('smT', !!theme);
+    greet.hidden = cv.hidden = !theme;
+    if (!theme) return run();
+    if (getComputedStyle(header).position === 'static') header.style.position = 'relative';
+    header.style.setProperty('--t-bg', theme.bg);
+    header.style.setProperty('--t-ac', theme.ac);
+    greet.firstChild.textContent = theme.bn.replace('{y}', String(year).replace(/\d/g, function (n) { return '০১২৩৪৫৬৭৮৯'[n]; }));
+    greet.lastChild.textContent = theme.en.replace('{y}', year);
+    size();
+  }
+
+  /* ছোঁয়া বা mouse দিলে effect বাড়ে; button ও link আগের মতোই কাজ করে */
+  function at(e) { var r = header.getBoundingClientRect(); return [e.clientX - r.left - header.clientLeft, e.clientY - r.top - header.clientTop]; }
+  header.addEventListener('click', function (e) {
+    if (!theme || still.matches || e.target.closest('a,button')) return;
+    var p = e.clientX || e.clientY ? at(e) : [W / 2, H / 2];
+    burst(p[0], p[1], 46, 170);
+    if (theme.deco === 'fireworks' || e.target.closest('.smGreet')) { burst(W * .25, H * .4, 30, 130); burst(W * .75, H * .4, 30, 130); }
+  });
+  header.addEventListener('pointermove', function (e) {
+    if (!theme || still.matches || e.pointerType === 'touch' || e.timeStamp - lastMove < 70) return;
+    lastMove = e.timeStamp;
+    var p = at(e); burst(p[0], p[1], 2, 45);
+  }, { passive: true });
+
+  if (window.ResizeObserver) new ResizeObserver(size).observe(header); else addEventListener('resize', size);
+  if (window.IntersectionObserver) new IntersectionObserver(function (en) { visible = en[en.length - 1].isIntersecting; run(); }).observe(header);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) apply(); run(); });
+  if (still.addEventListener) still.addEventListener('change', run);
+  setInterval(apply, 30000);
+  apply();
+  window.smThemePick = pick;
+})();
+</script>
 </body>
 </html>
