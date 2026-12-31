@@ -112,9 +112,10 @@ aside section .cu-chips button:disabled{opacity:.45;cursor:not-allowed}
 
       <div class="tab" id="tab-name">
         <div class="search">
-          <input id="q" autocomplete="off" placeholder="Savar, Keraniganj, সাভার..." aria-label="Search area">
+          <input id="q" autocomplete="off" placeholder="Upazila, village, mouza... সাভার" aria-label="Search area">
           <ul id="hits" hidden></ul>
         </div>
+<p class="hint" data-en="Type a district, upazila, village or mouza. Tip: add the upazila to narrow it, e.g. “harikhali bagerhat”.">জেলা, উপজেলা, গ্রাম বা মৌজার নাম লিখুন (গ্রাম/মৌজা English এ)। একই নাম অনেক থাকলে সাথে উপজেলা লিখুন, যেমন “harikhali bagerhat”।</p>
         <details>
           <summary data-en="Or pick step by step">অথবা ধাপে ধাপে বাছাই করুন</summary>
           <label><span data-en="District">জেলা</span><select id="selD"></select></label>
@@ -352,7 +353,7 @@ try {
   }
 } catch (e) {}
 </script>
-<script src="js/app.js?v=9"></script>
+<script src="js/app.js?v=10"></script>
 
 <div id="smMenu" hidden>
   <button type="button" data-go="png">PNG</button><button type="button" data-go="jpg">JPG</button><button type="button" data-go="tiff">TIFF</button>
@@ -586,6 +587,11 @@ aside section #placeList button,aside section .smList button{width:auto;margin:0
   .work>*,#result>*{flex-shrink:0}
   #result>.preview-card{order:-2}#result>#downloads{order:-1}
 }
+/* tabs 2×2; search list scrolls; export bar stays on top of the map */
+main .tabs{display:grid;grid-template-columns:1fr 1fr;gap:0}
+main .tabs button{width:100%;margin:0}
+#tab-name .search ul#hits{max-height:320px;overflow-y:auto}
+@media(min-width:901px){#result>#downloads{order:-3;position:sticky;top:0;z-index:20}}
 </style>
 </body>
 </html>
