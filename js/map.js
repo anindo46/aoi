@@ -583,8 +583,8 @@ function compose(input, o) {
     if (c.mark) content.push(poly(project(v, c.mark.f), unitStyle));
     if (input.extra) content.push(poly(project(v, input.extra), { fill: T.extra, stroke: '#ffffff', sw: 0.15 }));
     content.push(...aoiShape(o, v, aoi, Object.assign({}, aoiStyle, bd ? { sw: 0.25, dash: null } : {})));
-    const sq = boxAround(v, c.next.bb, 2.5);
-    content.push(rect(sq.x, sq.y, sq.w, sq.h, { stroke: T.box, sw: 0.5 }));
+    const sq = c.next && boxAround(v, c.next.bb, 2.5); /* no box when the panel does not hold the next place */
+    if (sq) content.push(rect(sq.x, sq.y, sq.w, sq.h, { stroke: T.box, sw: 0.5 }));
     if (!bd && c.subs.length) content.push(...districtLabels(Object.assign({}, o, { neighbours: true, unitWord: '' }), v, c.subs, [], fit.taken, fit.strong));
     panels[k] = { v, content, sq, over: [...drawPlaced(fit), ...badge(k)] };
   };

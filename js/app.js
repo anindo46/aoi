@@ -682,13 +682,15 @@ function multiPanels() {
   const target = LOCAL.find(l => levels.includes(l)) || levelsOf(c).find(l => !LOCAL.includes(l));
   if (levels.length !== state.panels) return null;
   const title = l => l === 'country' ? 'Bangladesh' : /(Villages|Mouzas)$/.test(c[l].n) ? c[l].n : c[l].n + ' ' + (l === 'upazila' ? c[l].type : l === 'gram' ? 'Village' : l[0].toUpperCase() + l.slice(1));
+  const over = m.over || {}, other = l => over[l] && byId.get(over[l]);
   return levels.map(level => {
     const out = { level, rank: RANK[level], label: title(level), detail: level === target };
     if (out.detail) return out;
     /* the closer level shown on another panel, or else the study area itself */
     const next = levels.filter(l => RANK[l] > RANK[level]).sort((p, q) => RANK[p] - RANK[q])[0] || target;
-    out.next = c[next].f;
-    if (next !== target) out.mark = { f: c[next].f, label: title(next) };
+    const z = other(next), shown = z ? z.f : c[next].f;
+    out.next = shown;
+    if (next !== target) out.mark = { f: shown, label: z ? z.n + ' ' + z.type : title(next) };
     if (level === 'country') out.subs = divisions.map(d => d.f);
     else if (LOCAL.includes(level)) { out.f = c[level].f; out.peers = [c.upazila.f]; out.subs = []; }
     else if (level === 'upazila') {
@@ -702,6 +704,14 @@ function multiPanels() {
       out.subs = areas.filter(a => level === 'division' ? a.type === 'District' && divisionOf(a) === c.division : (a.type === 'Upazila' || a.type === 'Thana') && a.d === c.district.n)
         .map(a => Object.assign({}, a.f, { n: a.n }));
     }
+    const y = other(level);
+    if (y) {
+      out.f = y.f; out.label = y.n + ' ' + y.type;
+      out.peers = areas.filter(q => q !== y && (y.type === 'District' ? q.type === 'District' : (q.type === 'Upazila' || q.type === 'Thana') && q.d === y.d)).map(q => q.f);
+      out.subs = areas.filter(q => y.type === 'District' ? (q.type === 'Upazila' || q.type === 'Thana') && q.d === y.n : q.type === 'Union' && q.u === y.n && q.d === y.d)
+        .map(q => Object.assign({}, q.f, { n: q.n }));
+    }
+    if (level !== 'country' && !covers(out.f, out.next)) { out.next = null; delete out.mark; }
     return out;
   });
 }
@@ -739,20 +749,27 @@ function fillCustom() {
   const rows = $('cuRows'); rows.textContent = '';
   levels.forEach((level, i) => {
     const li = document.createElement('li'), name = document.createElement('span');
-    name.textContent = `(${'abc'[i]}) ${L(...LEVEL_NAME[level])}${level === 'country' ? '' : ': ' + c[level].n}`;
+    const target = LOCAL.find(l => levels.includes(l)) || levelsOf(c).find(l => !LOCAL.includes(l));
+    const y = level !== target && byId.get((state.multi.over || {})[level]);
+    name.textContent = `(${'abc'[i]}) ${y ? y.n + ' ' + y.type : L(...LEVEL_NAME[level]) + (level === 'country' ? '' : ': ' + c[level].n)}`;
     li.append(name);
     const add = (text, label, fn) => {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.title = label; b.setAttribute('aria-label', label); b.onclick = fn; li.append(b);
     };
+    if (level !== target && ['division', 'district', 'upazila'].includes(level)) add('🔍', L('এই প্যানেলে অন্য জায়গা', 'Another place in this panel'), () => openPlace(level));
+    if (y) add('↺', L('আগের জায়গা', 'Original place'), () => setPlace(level));
     if (LOCAL.includes(level)) add('✎', L('নাম বদলান', 'Change selection'), () => openEditor(level));
     if (i) add('↑', L('উপরে নিন', 'Move up'), () => { const n = levels.slice(); [n[i - 1], n[i]] = [n[i], n[i - 1]]; applyLevels(n); });
     rows.append(li);
   });
+  $('cuUndo').disabled = !cuPast.length;
+  $('cuAlt').hidden = true;
   if (cuKind) renderEditor(); else $('cuEdit').hidden = true;
 }
 /* switch to this list of panels and redraw */
 function applyLevels(levels) {
   const m = state.multi, before = localAoi();
+  remember();
   m.levels = levels; m.want = levels.length;
   if (state.panels !== levels.length) setPanels(levels.length);
   $('pair').value = 'b';
@@ -838,6 +855,7 @@ $('cuSave').onclick = () => {
   const name = picked.length === 1 ? picked[0][2].replace(/ \(.*\)$/, '') : picked.length + (kind === 'gram' ? ' Villages' : ' Mouzas');
   const rings = [];
   picked.forEach(r => r[4].forEach(poly => poly.forEach(d => rings.push(decodeRing(d)))));
+  remember();
   state.multi.local = Object.assign({}, state.multi.local, { [kind]: { name, rings, keys: picked.map(rowKey) } });
   cuKind = null;
   if (chosenLevels(state.panels).includes(kind)) {
@@ -856,6 +874,7 @@ function pickCustom(a) {
   if (!a) return;
   const old = state.multi && state.multi.from !== 'manual' ? state.multi : null, want = (old && old.want) || 3;
   /* added boundaries belong to one upazila */
+  cuPast = [];
   state.multi = { id: a.id, levels: [], want, local: old && old.id === a.id ? old.local : {} };
   const all = levelsOf(chainOf(a)), count = Math.min(want, all.length);
   state.multi.levels = all.slice(0, count); cuKind = null;
@@ -866,6 +885,46 @@ function pickCustom(a) {
 $('cuDiv').onchange = () => pickCustom(byId.get($('cuDiv').value));
 $('cuDist').onchange = () => pickCustom(byId.get($('cuDist').value || $('cuDiv').value));
 $('cuUpa').onchange = () => pickCustom(byId.get($('cuUpa').value || $('cuDist').value));
+/* ---- Studio: undo, templates, another place per panel ---- */
+let cuPast = [], cuSlot = null;
+function remember() {
+  if (!state.multi || state.multi.from === 'manual') return;
+  cuPast.push(JSON.stringify({ multi: state.multi, panels: state.panels }));
+  if (cuPast.length > 30) cuPast.shift();
+}
+function redraw() {
+  $('name').value = localAoi() ? localAoi().n : autoName();
+  state.input = null; save_(); fillCustom(); render(true);
+}
+$('cuUndo').onclick = () => {
+  if (!cuPast.length || !state.multi) return;
+  const p = JSON.parse(cuPast.pop());
+  state.multi = p.multi; cuKind = null; setPanels(p.panels); redraw();
+};
+$$('#cuTpl button').forEach(b => b.onclick = () => {
+  const c = chainOf(state.picks[0]), want = b.dataset.t.split(',');
+  if (want.includes('gram') && !c.gram) { openEditor('gram'); return status(L('আগে গ্রাম বাছুন, তারপর টেমপ্লেটটা আবার চাপুন।', 'Pick a village first, then press the template again.')); }
+  const list = want.filter(l => levelsOf(c).includes(l));
+  status(''); applyLevels(list); $('pairRow').hidden = true;
+});
+function openPlace(level) {
+  cuSlot = level; $('cuAlt').hidden = false; $('cuAltQ').value = ''; $('cuAltList').textContent = ''; $('cuAltQ').focus();
+}
+function setPlace(level, id) {
+  remember();
+  const over = Object.assign({}, state.multi.over);
+  if (id) over[level] = id; else delete over[level];
+  state.multi.over = over; redraw();
+}
+$('cuAltQ').oninput = () => {
+  const list = $('cuAltList'); list.textContent = '';
+  search($('cuAltQ').value).filter(z => z.type !== 'Union').slice(0, 8).forEach(z => {
+    const b = document.createElement('button'); b.type = 'button';
+    b.textContent = z.n + ' · ' + z.type + (z.type === 'District' ? '' : ', ' + z.d);
+    b.onclick = () => setPlace(cuSlot, z.id); list.append(b);
+  });
+};
+
 /* ---- Manual: tick which maps to show ---- */
 function manualShow() {
   const box = $('mShow'), m = state.multi;
