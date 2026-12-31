@@ -237,6 +237,24 @@ function mergePicks() {
 }
 const currentAoi = () => state.file || (state.village && state.village.aoi) || localAoi() || mergePicks();
 
+/* report-এর জন্য: বাছাই করা এলাকার বিভাগ, জেলা, উপজেলা (ফাইল বা আঁকা সীমানা পাঠানো হয় না) */
+window.smArea = () => {
+  try {
+    const f = currentAoi(); if (!f) return null;
+    const pts = interiorPoints(f);
+    let dist = null, score = 0;
+    for (const d of areas) {
+      if (d.type !== 'District') continue;
+      const n = pts.filter(q => G.inside(d.f, q[0], q[1])).length;
+      if (n > score) { dist = d; score = n; }
+    }
+    const p = !state.file && !(state.village && state.village.aoi) && state.picks.length === 1 ? state.picks[0] : null;
+    const div = dist && divisionOf(dist);
+    return { division: div && div.n, district: dist && dist.n,
+      upazila: p && (p.type === 'Upazila' || p.type === 'Thana' ? p.n : p.type === 'Union' ? p.u : null) };
+  } catch (e) { return null; }
+};
+
 /* surrounding units and inner units for panel (a) */
 function neighbourhood(aoi) {
   const usingPicks = !state.file && !(state.village && state.village.aoi) && !localAoi();
