@@ -41,9 +41,18 @@ aside section .cu-chips button:disabled{opacity:.45;cursor:not-allowed}
 .cu-row{display:flex;gap:6px;margin:6px 0}
 #tab-custom .cu-row button{flex:1!important;width:auto!important;margin:0!important}
 .cu-list{list-style:none;margin:0;padding:0;display:grid;gap:5px}
-.cu-list li{display:flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid var(--line);border-radius:8px}
-.cu-list li span{flex:1;min-width:0;overflow-wrap:anywhere}
-#tab-custom .cu-list button{flex:0 0 36px!important;width:36px!important;min-width:0;margin:0!important;padding:4px 0!important}
+.cu-list li{display:grid;gap:6px;padding:10px;border:2px solid #0f766e;border-radius:10px}
+.cu-list select{width:100%;margin:0}
+#tab-custom .cu-list button{width:100%;margin:0;padding:7px}
+aside section #reset{width:100%;margin-top:10px;padding:10px;border:0;border-radius:8px;background:#c62828;color:#fff;font-weight:700;cursor:pointer}
+.me,.know{cursor:pointer}
+#smAbout,#smRep{box-sizing:border-box;width:min(94vw,520px);max-height:90vh;overflow:auto;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:inherit}
+#smRep{width:min(96vw,900px)}
+#smAbout::backdrop,#smRep::backdrop{background:#0009}
+.smBar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.smBar button{padding:7px 12px;cursor:pointer}
+.smBar button[aria-pressed=true]{background:#14324d;color:#fff}
+#smCv{display:block;width:100%;height:auto;border-radius:8px}
 </style>
 </head>
 <body>
@@ -67,12 +76,12 @@ aside section .cu-chips button:disabled{opacity:.45;cursor:not-allowed}
     <svg class="logo" role="img" aria-label="StudyMap Studio logo"><use href="#logo"/></svg>
     <div><h1>StudyMap <span>Studio</span></h1>
       <p class="tag" data-en="Study area figures for research papers">গবেষণাপত্রের জন্য Study Area ম্যাপ</p>
-      <p class="by">Created by <a class="me" href="https://anindo46.github.io/portfolio/" target="_blank" rel="noopener">Anindo Paul Sourav</a> · <a href="mailto:anindo.glm@gmail.com">anindo.glm@gmail.com</a></p></div>
+      <p class="by">Created by <a class="me" href="#about">Anindo Paul Sourav</a> · <a href="mailto:anindo.glm@gmail.com">anindo.glm@gmail.com</a></p></div>
   </div>
   <div class="head-actions">
     <button id="lang" class="chip" type="button">English</button>
     <button id="dark" class="chip" type="button" aria-label="Dark mode">🌙</button>
-    <button id="reset" class="chip" type="button" data-en="Start over">নতুন করে</button>
+    <button id="smReport" class="chip" type="button">📊 Report</button>
   </div>
 </header>
 
@@ -99,8 +108,10 @@ aside section .cu-chips button:disabled{opacity:.45;cursor:not-allowed}
             <button type="button" data-t="gram,upazila,district" data-en="Village detail">গ্রামের বিস্তারিত</button>
             <button type="button" data-t="upazila,country" data-en="Simple">সাধারণ</button>
           </div>
-          <p class="cu-h" data-en="2. Tap the maps you want (up to 3)">২. যে ম্যাপ চান তাতে ট্যাপ করুন (সর্বোচ্চ ৩টা)</p>
-          <div id="cuChips" class="cu-chips"></div>
+          <p class="cu-h" data-en="2. How many panels">২. কয়টা প্যানেল</p>
+          <div id="cuCount" class="cu-chips"></div>
+          <p class="cu-h" data-en="3. Set each panel">৩. প্যানেল ধরে ধরে বাছুন</p>
+          <ol id="cuRows" class="cu-list"></ol>
           <div id="cuEdit" class="cu-edit" hidden>
             <p class="cu-h" id="cuTitle"></p>
             <label><span data-en="Union / Municipality">ইউনিয়ন / পৌরসভা</span><select id="cuUnion"></select></label>
@@ -111,8 +122,6 @@ aside section .cu-chips button:disabled{opacity:.45;cursor:not-allowed}
             <button type="button" id="cuSave" class="primary" data-en="Add to map">ম্যাপে যোগ করুন</button>
             <div class="cu-row"><button type="button" id="cuCancel" data-en="Close">বন্ধ করুন</button><button type="button" id="cuDel" data-en="Remove from map">ম্যাপ থেকে সরান</button></div>
           </div>
-          <p class="cu-h" data-en="3. Panel order">৩. প্যানেলের ক্রম</p>
-          <ol id="cuRows" class="cu-list"></ol>
           <div id="cuAlt" class="cu-edit" hidden>
             <label><span data-en="District or upazila for this panel">এই প্যানেলের জেলা বা উপজেলা</span><input type="search" id="cuAltQ" autocomplete="off"></label>
             <div id="cuAltList"></div>
@@ -172,6 +181,7 @@ aside section .cu-chips button:disabled{opacity:.45;cursor:not-allowed}
       <label class="check" id="innerRow" hidden><input type="checkbox" id="innerLines"> <span data-en="Show borders between merged areas">মার্জ করা এলাকার ভেতরের সীমানা দেখাও</span></label>
       <label class="check" id="borderRow" hidden><input type="checkbox" id="borderless"> <span data-en="Borderless (no boundary lines)">Borderless (কোনো সীমানা রেখা নয়)</span></label>
       <p id="status" role="status"></p>
+      <button id="reset" type="button" data-en="🗑 Clear All">🗑 সব মুছুন</button>
     </section>
 
     <section>
@@ -324,9 +334,10 @@ aside section .cu-chips button:disabled{opacity:.45;cursor:not-allowed}
 <a id="jump" href="#work" hidden data-en="🗺 See map">🗺 ম্যাপ দেখুন</a>
 
 <footer>
-  <p class="sign">Designed &amp; developed by <a class="me" href="https://anindo46.github.io/portfolio/" target="_blank" rel="noopener">Anindo Paul Sourav</a><br><a href="mailto:anindo.glm@gmail.com">anindo.glm@gmail.com</a></p>
-  <p><a class="know" href="https://anindo46.github.io/portfolio/" target="_blank" rel="noopener">Know more about Anindo</a></p>
+  <p class="sign">Designed &amp; developed by <a class="me" href="#about">Anindo Paul Sourav</a><br><a href="mailto:anindo.glm@gmail.com">anindo.glm@gmail.com</a></p>
+  <p><a class="know" href="#about">About Anindo</a></p>
   <p>Data: Upazila boundaries from BBS / OCHA COD-AB (CC BY 3.0 IGO); union boundaries from geoBoundaries (CC BY 4.0); city thanas from the bangladesh-geojson package (ODbL); village search © OpenStreetMap contributors. Fonts: Liberation (SIL OFL).</p>
+  <p>© 2026 Anindo Paul Sourav. All rights reserved. Please do not copy this tool, its design or code.</p>
   <p>Mercator on WGS 84. Boundaries are for location reference only and are not a legal statement about any border.</p>
 </footer>
 
@@ -368,7 +379,24 @@ try {
   }
 } catch (e) {}
 </script>
-<script src="js/app.js?v=13"></script>
+<script src="js/app.js?v=14"></script>
+<dialog id="smAbout">
+  <h3>Anindo Paul Sourav</h3>
+  <p>Geology and Mining researcher at the University of Barishal, Bangladesh, and creator of StudyMap Studio.</p>
+  <p>First author of a 2026 article in <i>Coastal Engineering</i> (Elsevier) on shoreline change of Bhola Island. Works on coastal and river dynamics, GIS, remote sensing and machine learning.</p>
+  <p><b>⚠ Please don't copy.</b> This tool, its design and code are his own work. © 2026, all rights reserved.</p>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+<dialog id="smRep" aria-label="Export report">
+  <div class="smBar">
+    <button type="button" data-src="all" aria-pressed="true">সবার (online)</button><button type="button" data-src="me" aria-pressed="false">এই ডিভাইস</button>
+    <button type="button" data-type="bar" aria-pressed="true">📊 Bar</button><button type="button" data-type="pie" aria-pressed="false">🥧 Pie</button>
+    <button type="button" id="smPng">⬇ Report PNG</button><button type="button" id="smCsv">⬇ CSV</button><button type="button" id="smClose">✕</button>
+  </div>
+  <p id="smNote" role="status"></p>
+  <canvas id="smCv" aria-label="Export report charts"></canvas>
+</dialog>
+<script src="js/report.js?v=1"></script>
 
 <div id="smMenu" hidden>
   <button type="button" data-go="png">PNG</button><button type="button" data-go="jpg">JPG</button><button type="button" data-go="tiff">TIFF</button>
