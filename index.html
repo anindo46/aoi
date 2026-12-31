@@ -93,6 +93,12 @@ aside section .cu-chips button:disabled{opacity:.45;cursor:not-allowed}
         <label><span data-en="District">জেলা</span><select id="cuDist"></select></label>
         <label><span data-en="Upazila / Thana">উপজেলা / থানা</span><select id="cuUpa"></select></label>
         <div id="cuMore" hidden>
+          <p class="cu-h" data-en="Quick templates">তৈরি টেমপ্লেট</p>
+          <div id="cuTpl" class="cu-chips">
+            <button type="button" data-t="upazila,district,country" data-en="Location map">লোকেশন ম্যাপ</button>
+            <button type="button" data-t="gram,upazila,district" data-en="Village detail">গ্রামের বিস্তারিত</button>
+            <button type="button" data-t="upazila,country" data-en="Simple">সাধারণ</button>
+          </div>
           <p class="cu-h" data-en="2. Tap the maps you want (up to 3)">২. যে ম্যাপ চান তাতে ট্যাপ করুন (সর্বোচ্চ ৩টা)</p>
           <div id="cuChips" class="cu-chips"></div>
           <div id="cuEdit" class="cu-edit" hidden>
@@ -107,6 +113,11 @@ aside section .cu-chips button:disabled{opacity:.45;cursor:not-allowed}
           </div>
           <p class="cu-h" data-en="3. Panel order">৩. প্যানেলের ক্রম</p>
           <ol id="cuRows" class="cu-list"></ol>
+          <div id="cuAlt" class="cu-edit" hidden>
+            <label><span data-en="District or upazila for this panel">এই প্যানেলের জেলা বা উপজেলা</span><input type="search" id="cuAltQ" autocomplete="off"></label>
+            <div id="cuAltList"></div>
+          </div>
+          <div class="cu-row"><button type="button" id="cuUndo" data-en="↶ Undo" disabled>↶ আগের অবস্থা</button></div>
         </div>
       </div>
 
@@ -345,7 +356,7 @@ aside section .cu-chips button:disabled{opacity:.45;cursor:not-allowed}
 </script>
 <script src="data/divisions.js"></script>
 <script src="js/geo.js"></script>
-<script src="js/map.js?v=6"></script>
+<script src="js/map.js?v=13"></script>
 <script src="js/export.js"></script>
 <script>
 /* আগে save হওয়া "Label outline" একবারের জন্য বন্ধ করা */
@@ -357,7 +368,7 @@ try {
   }
 } catch (e) {}
 </script>
-<script src="js/app.js?v=12"></script>
+<script src="js/app.js?v=13"></script>
 
 <div id="smMenu" hidden>
   <button type="button" data-go="png">PNG</button><button type="button" data-go="jpg">JPG</button><button type="button" data-go="tiff">TIFF</button>
