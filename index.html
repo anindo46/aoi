@@ -389,6 +389,10 @@ try {
 </dialog>
 <dialog id="smRep" aria-label="Export report">
   <div class="smBar">
+    <button type="button" data-range="today" aria-pressed="false">আজ</button><button type="button" data-range="week" aria-pressed="false">৭ দিন</button>
+    <button type="button" data-range="month" aria-pressed="false">এই মাস</button><button type="button" data-range="life" aria-pressed="true">Lifetime</button>
+  </div>
+  <div class="smBar">
     <button type="button" data-src="all" aria-pressed="true">সবার (online)</button><button type="button" data-src="me" aria-pressed="false">এই ডিভাইস</button>
     <button type="button" data-type="bar" aria-pressed="true">📊 Bar</button><button type="button" data-type="pie" aria-pressed="false">🥧 Pie</button>
     <button type="button" id="smPng">⬇ Report PNG</button><button type="button" id="smCsv">⬇ CSV</button><button type="button" id="smClose">✕</button>
@@ -396,7 +400,7 @@ try {
   <p id="smNote" role="status"></p>
   <canvas id="smCv" aria-label="Export report charts"></canvas>
 </dialog>
-<script src="js/report.js?v=1"></script>
+<script src="js/report.js?v=2"></script>
 
 <div id="smMenu" hidden>
   <button type="button" data-go="png">PNG</button><button type="button" data-go="jpg">JPG</button><button type="button" data-go="tiff">TIFF</button>
