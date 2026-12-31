@@ -742,27 +742,59 @@ function fillSelects(c) {
   $('cuDiv').value = c.division ? c.division.id : ''; $('cuDist').value = c.district ? c.district.id : ''; $('cuUpa').value = c.upazila ? c.upazila.id : '';
 }
 /* ---- the controls ---- */
-let cuKind = null;
+let cuKind = null, cuWant = state.panels || 3;
+/* Panel ১-এর box-এর ভেতরে থাকে জায়গা বাছার অংশ */
+const cuPlace = $('cuPlace'), cuHome = $('cuHome');
+function panelBox(i) {
+  const li = document.createElement('li'), head = document.createElement('b');
+  head.className = 'cu-no';
+  head.textContent = L(`প্যানেল ${'১২৩'[i]} (${'abc'[i]})`, `Panel ${i + 1} (${'abc'[i]})`);
+  li.append(head); return li;
+}
 function fillCustom() {
+  cuHome.append(cuPlace);
   const on = state.multi && state.multi.from !== 'manual' && state.picks.length === 1 && state.picks[0].id === state.multi.id && !state.file && !state.village;
-  fillSelects(on ? chainOf(state.picks[0]) : {});
+  const c = on ? chainOf(state.picks[0]) : {};
+  fillSelects(c);
   $('cuMore').hidden = !on;
-  if (!on) { cuKind = null; return; }
-  const c = chainOf(state.picks[0]), levels = chosenLevels(state.panels), all = levelsOf(c);
+  if (on) cuWant = state.multi.want || state.panels;
+  const shown = on ? state.panels : cuWant;
+  const all = on ? levelsOf(c) : [];
   const count = $('cuCount'); count.textContent = '';
   [1, 2, 3].forEach(n => {
     const b = document.createElement('button'); b.type = 'button';
-    b.textContent = L(`${n}টা প্যানেল`, `${n} panel${n > 1 ? 's' : ''}`);
-    b.setAttribute('aria-pressed', n === state.panels); b.disabled = n > all.length;
-    b.onclick = () => { if (n === state.panels) return; state.multi.want = n; const keep = state.multi.levels.slice(0, n); state.multi.levels = keep; applyLevels(chosenLevels(n)); };
+    b.textContent = L(`${'১২৩'[n - 1]}টা প্যানেল`, `${n} panel${n > 1 ? 's' : ''}`);
+    b.setAttribute('aria-pressed', n === shown); b.disabled = on && n > all.length;
+    b.onclick = () => {
+      if (n === shown) return;
+      cuWant = n;
+      if (!on) { setPanels(n); return fillCustom(); }
+      state.multi.want = n; state.multi.levels = state.multi.levels.slice(0, n); applyLevels(chosenLevels(n));
+    };
     count.append(b);
   });
+  if (!on) {
+    cuKind = null;
+    const rows = $('cuRows'); rows.textContent = '';
+    for (let i = 0; i < cuWant; i++) {
+      const li = panelBox(i);
+      if (!i) li.append(cuPlace);
+      else {
+        const p = document.createElement('p'); p.className = 'hint';
+        p.textContent = L('আগে প্যানেল ১-এ জায়গা বাছুন।', 'First choose the place in Panel 1.');
+        li.append(p);
+      }
+      rows.append(li);
+    }
+    return;
+  }
+  const levels = chosenLevels(state.panels);
   const rows = $('cuRows'); rows.textContent = '';
   const target = LOCAL.find(l => levels.includes(l)) || all.find(l => !LOCAL.includes(l));
   levels.forEach((level, i) => {
-    const li = document.createElement('li'), head = document.createElement('b'), sel = document.createElement('select');
+    const li = panelBox(i), head = li.firstChild, sel = document.createElement('select');
+    if (!i) li.append(cuPlace);
     const y = level !== target && byId.get((state.multi.over || {})[level]);
-    head.textContent = L(`প্যানেল (${'abc'[i]}) এ কী থাকবে`, `Panel (${'abc'[i]}) shows`);
     ['country', 'division', 'district', 'upazila', 'mouza', 'gram'].forEach(l => {
       const local = LOCAL.includes(l);
       if (local ? !c.upazila : !all.includes(l)) return;
@@ -770,7 +802,8 @@ function fillCustom() {
       const place = l === level && y ? y.n : l === 'country' ? '' : c[l] ? c[l].n : L('নাম বাছুন…', 'pick names…');
       sel.add(new Option(L(...LEVEL_NAME[l]) + (place ? ': ' + place : '') + (j >= 0 && j !== i ? ` ⇄ (${'abc'[j]})` : ''), l, false, l === level));
     });
-    sel.setAttribute('aria-label', head.textContent);
+    const what = document.createElement('span'); what.className = 'cu-what'; what.textContent = L('এই প্যানেলে কী থাকবে', 'This panel shows');
+    sel.setAttribute('aria-label', head.textContent + ': ' + what.textContent);
     sel.onchange = () => {
       const v = sel.value;
       if (LOCAL.includes(v) && !c[v]) { cuPut = i; sel.value = level; return openEditor(v); }
@@ -778,7 +811,7 @@ function fillCustom() {
       if (j >= 0) next[j] = level;
       next[i] = v; applyLevels(next);
     };
-    li.append(head, sel);
+    li.append(what, sel);
     const add = (text, fn) => {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.onclick = fn; li.append(b);
     };
@@ -901,7 +934,7 @@ $('cuDel').onclick = () => {
 };
 function pickCustom(a) {
   if (!a) return;
-  const old = state.multi && state.multi.from !== 'manual' ? state.multi : null, want = (old && old.want) || 3;
+  const old = state.multi && state.multi.from !== 'manual' ? state.multi : null, want = cuWant;
   /* added boundaries belong to one upazila */
   cuPast = [];
   state.multi = { id: a.id, levels: [], want, local: old && old.id === a.id ? old.local : {} };
@@ -937,7 +970,7 @@ $$('#cuTpl button').forEach(b => b.onclick = () => {
   status(''); applyLevels(list); $('pairRow').hidden = true;
 });
 function openPlace(level) {
-  cuSlot = level; $('cuAlt').hidden = false; $('cuAltQ').value = ''; $('cuAltList').textContent = ''; $('cuAltQ').focus();
+  cuSlot = level; $('cuAlt').hidden = false; $('cuAltQ').value = ''; $('cuAltList').textContent = ''; $('cuAlt').scrollIntoView({ block: 'nearest' }); $('cuAltQ').focus();
 }
 function setPlace(level, id) {
   remember();
@@ -990,7 +1023,7 @@ $('pair').addEventListener('change', () => manualShow());
 
 /* keep the tab in step with changes made elsewhere */
 $$('.tabs button').forEach(b => b.addEventListener('click', () => { if (b.dataset.tab === 'custom') fillCustom(); }));
-$$('#panels button').forEach(b => b.addEventListener('click', () => { if (state.multi) { state.multi.want = +b.dataset.n; save_(); } fillCustom(); }));
+$$('#panels button').forEach(b => b.addEventListener('click', () => { cuWant = +b.dataset.n; if (state.multi) { state.multi.want = cuWant; save_(); } fillCustom(); }));
 $('lang').addEventListener('click', () => setTimeout(fillCustom));
 fillCustom();
 
