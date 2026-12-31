@@ -35,10 +35,11 @@ aside section .cu-chips button{width:100%;margin:0;padding:9px 4px;border:2px so
 aside section .cu-chips button[aria-pressed=true]{background:#0f766e;border-color:#0f766e;color:#fff;font-weight:700}
 aside section .cu-chips button:disabled{opacity:.45;cursor:not-allowed}
 .cu-edit{margin-top:10px;padding:10px;border:2px solid #0f766e;border-radius:10px}
-.cu-edit canvas{width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:8px;touch-action:manipulation;cursor:crosshair}
+.cu-pick{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+#tab-custom .cu-pick label{display:flex;gap:8px;align-items:center;margin:0;padding:8px;border-bottom:1px solid var(--line);cursor:pointer}
+#tab-custom .cu-pick input{width:18px;height:18px;flex:0 0 18px;margin:0}
 .cu-row{display:flex;gap:6px;margin:6px 0}
 #tab-custom .cu-row button{flex:1!important;width:auto!important;margin:0!important}
-.cu-err{color:#c1121f;margin:6px 0;font-size:13px}
 .cu-list{list-style:none;margin:0;padding:0;display:grid;gap:5px}
 .cu-list li{display:flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid var(--line);border-radius:8px}
 .cu-list li span{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -95,15 +96,14 @@ aside section .cu-chips button:disabled{opacity:.45;cursor:not-allowed}
           <p class="cu-h" data-en="2. Tap the maps you want (up to 3)">২. যে ম্যাপ চান তাতে ট্যাপ করুন (সর্বোচ্চ ৩টা)</p>
           <div id="cuChips" class="cu-chips"></div>
           <div id="cuEdit" class="cu-edit" hidden>
-            <label><span id="cuNameLbl"></span><input id="cuName" autocomplete="off"></label>
-            <p class="hint" id="cuHint"></p>
-            <canvas id="cuPad" width="600" height="480" aria-label="Tap to draw the boundary"></canvas>
-            <div class="cu-row"><button type="button" id="cuUndo" data-en="↶ Undo">↶ আগেরটা মুছুন</button><button type="button" id="cuClear" data-en="Clear">সব মুছুন</button></div>
-            <label id="cuRadRow"><span data-en="Circle radius (km), for a single tap">বৃত্তের ব্যাসার্ধ (km), ১টা ট্যাপের জন্য</span><input type="number" id="cuRad" min="0.1" max="20" step="0.1" value="0.8"></label>
-            <label><span data-en="Or upload a boundary file (zip, shp, geojson, kml)">অথবা সীমানার ফাইল দিন (zip, shp, geojson, kml)</span><input type="file" id="cuFile" multiple accept=".zip,.shp,.dbf,.prj,.cpg,.shx,.geojson,.json,.kml"></label>
-            <p class="cu-err" id="cuErr" role="alert"></p>
+            <p class="cu-h" id="cuTitle"></p>
+            <label><span data-en="Union / Municipality">ইউনিয়ন / পৌরসভা</span><select id="cuUnion"></select></label>
+            <label><span data-en="Search by name (English)">নাম দিয়ে খুঁজুন (English)</span><input type="search" id="cuQ" autocomplete="off"></label>
+            <p class="hint" data-en="Tick one or several names, then press Add to map.">একটা বা একাধিক নামে টিক দিন, তারপর “ম্যাপে যোগ করুন” চাপুন।</p>
+            <div id="cuList" class="cu-pick"></div>
+            <p class="hint" id="cuMsg" role="status"></p>
             <button type="button" id="cuSave" class="primary" data-en="Add to map">ম্যাপে যোগ করুন</button>
-            <div class="cu-row"><button type="button" id="cuCancel" data-en="Close">বন্ধ করুন</button><button type="button" id="cuDel" data-en="Delete this boundary">এই সীমানা মুছুন</button></div>
+            <div class="cu-row"><button type="button" id="cuCancel" data-en="Close">বন্ধ করুন</button><button type="button" id="cuDel" data-en="Remove from map">ম্যাপ থেকে সরান</button></div>
           </div>
           <p class="cu-h" data-en="3. Panel order">৩. প্যানেলের ক্রম</p>
           <ol id="cuRows" class="cu-list"></ol>
@@ -352,7 +352,7 @@ try {
   }
 } catch (e) {}
 </script>
-<script src="js/app.js?v=8"></script>
+<script src="js/app.js?v=9"></script>
 
 <div id="smMenu" hidden>
   <button type="button" data-go="png">PNG</button><button type="button" data-go="jpg">JPG</button><button type="button" data-go="tiff">TIFF</button>
@@ -470,6 +470,7 @@ try {
     '<label>উপজেলা / থানা <select id="vmU" disabled></select></label>' +
     '<label>ইউনিয়ন / পৌরসভা <select id="vmN" disabled></select></label>' +
     '<label>নাম খুঁজুন <input id="vmQ" type="search"></label>' +
+    '<p class="hint"><span class="vm-bn">একসাথে একাধিক নাম বাছতে কম্পিউটারে Ctrl (Mac এ ⌘) চেপে ধরে ক্লিক করুন। মোবাইলে তালিকায় ট্যাপ করে টিক দিন।</span><span class="vm-en">To pick several names, hold Ctrl (⌘ on Mac) and click. On a phone, tap the list and tick the names.</span></p>' +
     '<select id="vmS" multiple size="8"></select>' +
     '<button type="button" id="vmAll">তালিকার সব বাছুন</button> <button type="button" id="vmAdd">ম্যাপে দেখান</button>' +
     '<p id="vmMsg" role="status">এক বা একাধিক নাম বাছুন।</p>';
@@ -556,7 +557,7 @@ try {
 <style>
 aside details.smBtn.vm{--c:#a35a00}
 #tab-name .search ul{position:static}
-.vm label{display:block;margin-top:6px}.vm select,.vm input{width:100%;box-sizing:border-box}.vm #vmS{margin:6px 0}
+.vm label{display:block;margin-top:6px}html[lang=en] .vm-bn,html:not([lang=en]) .vm-en{display:none}.vm select,.vm input{width:100%;box-sizing:border-box}.vm #vmS{margin:6px 0}
 </style>
 <style>
 .smStep{margin:10px 0 4px;font-weight:700;font-size:13px}
