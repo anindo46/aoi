@@ -154,6 +154,10 @@ aside section .cu-chips button:disabled{opacity:.45;cursor:not-allowed}
       </div>
 
       <div id="chips" aria-live="polite"></div>
+      <div id="mShow" hidden>
+        <p class="m-h" data-en="Maps to show (tick up to 3)">কোন কোন ম্যাপ থাকবে (সর্বোচ্চ ৩টা)</p>
+        <div id="mChips" class="cu-chips"></div>
+      </div>
       <label class="check" id="innerRow" hidden><input type="checkbox" id="innerLines"> <span data-en="Show borders between merged areas">মার্জ করা এলাকার ভেতরের সীমানা দেখাও</span></label>
       <label class="check" id="borderRow" hidden><input type="checkbox" id="borderless"> <span data-en="Borderless (no boundary lines)">Borderless (কোনো সীমানা রেখা নয়)</span></label>
       <p id="status" role="status"></p>
@@ -353,7 +357,7 @@ try {
   }
 } catch (e) {}
 </script>
-<script src="js/app.js?v=10"></script>
+<script src="js/app.js?v=12"></script>
 
 <div id="smMenu" hidden>
   <button type="button" data-go="png">PNG</button><button type="button" data-go="jpg">JPG</button><button type="button" data-go="tiff">TIFF</button>
@@ -592,6 +596,7 @@ main .tabs{display:grid;grid-template-columns:1fr 1fr;gap:0}
 main .tabs button{width:100%;margin:0}
 #tab-name .search ul#hits{max-height:320px;overflow-y:auto}
 @media(min-width:901px){#result>#downloads{order:-3;position:sticky;top:0;z-index:20}}
+#mShow{margin-top:10px}#mShow[hidden]{display:none}#mShow .m-h{margin:0 0 6px;font-weight:700;font-size:13px}
 </style>
 </body>
 </html>
