@@ -601,7 +601,7 @@ function multiPanels() {
   const c = chainOf(state.picks[0]), levels = chosenLevels(state.panels);
   const target = LOCAL.find(l => levels.includes(l)) || levelsOf(c).find(l => !LOCAL.includes(l));
   if (levels.length !== state.panels) return null;
-  const title = l => l === 'country' ? 'Bangladesh' : c[l].n + ' ' + (l === 'upazila' ? c[l].type : l === 'gram' ? 'Village' : l[0].toUpperCase() + l.slice(1));
+  const title = l => l === 'country' ? 'Bangladesh' : /(Villages|Mouzas)$/.test(c[l].n) ? c[l].n : c[l].n + ' ' + (l === 'upazila' ? c[l].type : l === 'gram' ? 'Village' : l[0].toUpperCase() + l.slice(1));
   return levels.map(level => {
     const out = { level, rank: RANK[level], label: title(level), detail: level === target };
     if (out.detail) return out;
@@ -634,7 +634,7 @@ function fillSelects(c) {
   $('cuDiv').value = c.division ? c.division.id : ''; $('cuDist').value = c.district ? c.district.id : ''; $('cuUpa').value = c.upazila ? c.upazila.id : '';
 }
 /* ---- the controls ---- */
-let cuKind = null, cuPts = [], cuView = null;
+let cuKind = null;
 function fillCustom() {
   const on = state.multi && state.picks.length === 1 && state.picks[0].id === state.multi.id && !state.file && !state.village;
   fillSelects(on ? chainOf(state.picks[0]) : {});
@@ -664,11 +664,11 @@ function fillCustom() {
     const add = (text, label, fn) => {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.title = label; b.setAttribute('aria-label', label); b.onclick = fn; li.append(b);
     };
-    if (LOCAL.includes(level)) add('✎', L('সীমানা বদলান', 'Edit boundary'), () => openEditor(level));
+    if (LOCAL.includes(level)) add('✎', L('নাম বদলান', 'Change selection'), () => openEditor(level));
     if (i) add('↑', L('উপরে নিন', 'Move up'), () => { const n = levels.slice(); [n[i - 1], n[i]] = [n[i], n[i - 1]]; applyLevels(n); });
     rows.append(li);
   });
-  if (cuKind) drawEditor(); else $('cuEdit').hidden = true;
+  if (cuKind) renderEditor(); else $('cuEdit').hidden = true;
 }
 /* switch to this list of panels and redraw */
 function applyLevels(levels) {
@@ -689,88 +689,88 @@ function addLevel(l) {
   applyLevels(next);
   if (dropped) status(L(`সর্বোচ্চ ৩টা প্যানেল, তাই “${LEVEL_NAME[dropped][0]}” বন্ধ হলো।`, `Up to 3 panels, so “${LEVEL_NAME[dropped][1]}” was turned off.`));
 }
-/* ---- add a gram or mouza boundary ---- */
-function openEditor(kind) {
-  const s = (state.multi.local || {})[kind];
-  cuKind = kind; cuPts = [];
-  $('cuName').value = s ? s.name : ''; $('cuRad').value = kind === 'gram' ? 0.8 : 1.5; $('cuFile').value = ''; $('cuErr').textContent = '';
-  drawEditor(); $('cuEdit').scrollIntoView({ block: 'nearest' });
+/* ---- pick villages / mouzas from the BBS 2022 files in data/vill and data/mauza ---- */
+const cuCache = {};
+let cuRows = [], cuChosen = new Set(), cuState = '';
+const rowKey = r => r.slice(0, 4).join('|');
+const decodeRing = d => { let x = 0, y = 0; const out = []; for (let i = 0; i < d.length; i += 2) { x += d[i]; y += d[i + 1]; out.push([x / 1e5, y / 1e5]); } return out; };
+function inRings(p, rings) {
+  let inside = false;
+  rings.forEach(r => { for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+    if ((r[i][1] > p[1]) !== (r[j][1] > p[1]) && p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) inside = !inside;
+  } });
+  return inside;
 }
-function closeEditor() { cuKind = null; cuPts = []; fillCustom(); }
-function drawEditor() {
-  const u = state.picks[0], base = u.f, pad = $('cuPad'), g = pad.getContext('2d'), saved = (state.multi.local || {})[cuKind];
-  const name = LEVEL_NAME[cuKind];
+/* matched by position, because upazila spellings differ between the two sources */
+function rowsInside(all, base) {
+  const hit = all.map(r => { const g = decodeRing(r[4][0][0]); return inRings([g.reduce((s, p) => s + p[0], 0) / g.length, g.reduce((s, p) => s + p[1], 0) / g.length], base.rings); });
+  const total = {}, inside = {};
+  all.forEach((r, i) => { total[r[0]] = (total[r[0]] || 0) + 1; if (hit[i]) inside[r[0]] = (inside[r[0]] || 0) + 1; });
+  const whole = all.filter(r => (inside[r[0]] || 0) > total[r[0]] / 2);
+  return whole.length ? whole : all.filter((r, i) => hit[i]);
+}
+async function openEditor(kind) {
+  const s = (state.multi.local || {})[kind], c = chainOf(state.picks[0]), id = state.multi.id;
+  cuKind = kind; cuRows = []; cuState = 'load'; cuChosen = new Set((s && s.keys) || []);
+  $('cuQ').value = ''; $('cuUnion').length = 0; renderEditor(); $('cuEdit').scrollIntoView({ block: 'nearest' });
+  const district = c.district.n === 'Chapai Nawabganj' ? 'Chapainababganj' : c.district.n;
+  const url = 'data/' + (kind === 'gram' ? 'vill' : 'mauza') + '/' + encodeURIComponent(district) + '.json';
+  try {
+    if (!cuCache[url]) { const res = await fetch(url); if (!res.ok) throw new Error(res.status); cuCache[url] = await res.json(); }
+    if (cuKind !== kind || !state.multi || state.multi.id !== id) return;
+    cuRows = rowsInside(cuCache[url], c.upazila.f); cuState = '';
+    $('cuUnion').length = 0;
+    $('cuUnion').add(new Option(L('সব', 'All'), ''));
+    [...new Set(cuRows.map(r => r[1]))].sort().forEach(u => $('cuUnion').add(new Option(u || '-', '=' + u)));
+  } catch (_) { if (cuKind === kind) cuState = 'error'; }
+  if (cuKind === kind) renderEditor();
+}
+function closeEditor() { cuKind = null; fillCustom(); }
+function renderEditor() {
+  const name = LEVEL_NAME[cuKind], list = $('cuList'), q = $('cuQ').value.trim().toLowerCase(), u = $('cuUnion').value;
   $('cuEdit').hidden = false;
-  $('cuNameLbl').textContent = L(`${name[0]}র নাম (English)`, `${name[1]} name`);
-  $('cuHint').textContent = L(`ম্যাপে ১টা ট্যাপ = গোল সীমানা। ৩ বা বেশি ট্যাপ = নিজে আঁকা সীমানা। এখন ${cuPts.length}টা।`, `1 tap makes a circle. 3 or more taps draw the boundary. Now ${cuPts.length}.`);
-  $('cuDel').hidden = !saved;
-  const k = Math.cos((base.bb[1] + base.bb[3]) / 2 * Math.PI / 180), w = (base.bb[2] - base.bb[0]) * k, h = base.bb[3] - base.bb[1];
-  const s = Math.min((pad.width - 30) / w, (pad.height - 30) / h), ox = (pad.width - w * s) / 2, oy = (pad.height - h * s) / 2;
-  const xy = p => [ox + (p[0] - base.bb[0]) * k * s, oy + (base.bb[3] - p[1]) * s];
-  cuView = (x, y) => [base.bb[0] + (x - ox) / s / k, base.bb[3] - (y - oy) / s];
-  g.clearRect(0, 0, pad.width, pad.height);
-  const path = (rings, fill, stroke, lw, close) => {
-    g.beginPath();
-    rings.forEach(r => { r.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...xy(p))); if (close) g.closePath(); });
-    if (fill) { g.fillStyle = fill; g.fill(); }
-    g.strokeStyle = stroke; g.lineWidth = lw; g.stroke();
-  };
-  path(base.rings, '#dff3ef', '#0f766e', 2, true);
-  g.font = '14px sans-serif'; g.textAlign = 'center';
-  areas.filter(a => a.type === 'Union' && a.u === u.n && a.d === u.d).forEach(a => {
-    path(a.f.rings, null, '#8bb8ae', 1, true);
-    g.fillStyle = '#33524c'; g.fillText(a.n, ...xy([(a.f.bb[0] + a.f.bb[2]) / 2, (a.f.bb[1] + a.f.bb[3]) / 2]));
+  $('cuTitle').textContent = L(`${name[0]} খুঁজে বাছুন`, `Find and pick ${name[1].toLowerCase()}s`);
+  $('cuDel').hidden = !(state.multi.local || {})[cuKind];
+  if ($('cuUnion').options.length) $('cuUnion').options[0].text = L('সব', 'All');
+  const found = cuRows.filter(r => (!u || r[1] === u.slice(1)) && r[2].toLowerCase().includes(q))
+    .sort((x, y) => cuChosen.has(rowKey(y)) - cuChosen.has(rowKey(x)) || x[2].localeCompare(y[2]));
+  list.textContent = '';
+  found.slice(0, 150).forEach(r => {
+    const row = document.createElement('label'), box = document.createElement('input'), text = document.createElement('span');
+    box.type = 'checkbox'; box.checked = cuChosen.has(rowKey(r));
+    box.onchange = () => { cuChosen[box.checked ? 'add' : 'delete'](rowKey(r)); cuMessage(found.length); };
+    text.textContent = r[2] + (u ? '' : ' · ' + r[1]);
+    row.append(box, text); list.append(row);
   });
-  if (saved) path(saved.rings, null, '#6d3fc0', 3, true);
-  if (cuPts.length > 1) path([cuPts], null, '#d6336c', 3, cuPts.length > 2);
-  g.fillStyle = '#d6336c';
-  cuPts.forEach(p => { g.beginPath(); g.arc(...xy(p), 7, 0, 7); g.fill(); });
+  cuMessage(found.length);
 }
-function saveShape(rings) {
-  const name = $('cuName').value.trim(), kind = cuKind;
-  const fail = (bn, en) => { $('cuErr').textContent = L(bn, en); };
-  if (!kind) return;
-  if (!name) { $('cuName').focus(); return fail('আগে নাম লিখুন।', 'Type the name first.'); }
-  const old = (state.multi.local || {})[kind];
-  if (!rings) {
-    if (cuPts.length === 1) rings = [circle(cuPts[0], Math.min(20, Math.max(0.1, +$('cuRad').value || 1)))];
-    else if (cuPts.length > 2) rings = [cuPts.concat([cuPts[0]])];
-    else if (old && !cuPts.length) rings = old.rings; /* rename only */
-    else return fail('ম্যাপে ১টা অথবা অন্তত ৩টা পয়েন্টে ট্যাপ করুন।', 'Tap the map once, or at least 3 times.');
-  }
-  const bb = G.feature(name, rings).bb, u = state.picks[0].f.bb;
-  if (bb[2] < u[0] || bb[0] > u[2] || bb[3] < u[1] || bb[1] > u[3]) return fail('সীমানাটা এই উপজেলার বাইরে।', 'This boundary is outside the upazila.');
-  state.multi.local = Object.assign({}, state.multi.local, { [kind]: { name, rings } });
-  cuKind = null; cuPts = [];
+function cuMessage(n) {
+  $('cuMsg').textContent = cuState === 'load' ? L('লোড হচ্ছে…', 'Loading…')
+    : cuState === 'error' ? L('ডাটা লোড হয়নি। আবার চেষ্টা করুন।', 'The data did not load. Please try again.')
+    : !n ? L('কোনো নাম পাওয়া যায়নি।', 'No names found.')
+    : L(`${cuChosen.size}টা বাছাই করা`, `${cuChosen.size} selected`) + (n > 150 ? L(' · আরও দেখতে নাম লিখে খুঁজুন', ' · search by name to see more') : '');
+}
+$('cuUnion').onchange = $('cuQ').oninput = renderEditor;
+$('cuCancel').onclick = closeEditor;
+$('cuSave').onclick = () => {
+  const kind = cuKind, picked = cuRows.filter(r => cuChosen.has(rowKey(r)));
+  if (!picked.length) { $('cuMsg').textContent = L('আগে অন্তত একটা নামে টিক দিন।', 'Tick at least one name first.'); return; }
+  const name = picked.length === 1 ? picked[0][2].replace(/ \(.*\)$/, '') : picked.length + (kind === 'gram' ? ' Villages' : ' Mouzas');
+  const rings = [];
+  picked.forEach(r => r[4].forEach(poly => poly.forEach(d => rings.push(decodeRing(d)))));
+  state.multi.local = Object.assign({}, state.multi.local, { [kind]: { name, rings, keys: picked.map(rowKey) } });
+  cuKind = null;
   if (chosenLevels(state.panels).includes(kind)) {
     state.input = null; if (localAoi()) $('name').value = localAoi().n;
     save_(); fillCustom(); render(true);
   } else addLevel(kind);
-}
-$('cuPad').onclick = e => {
-  const pad = $('cuPad'), r = pad.getBoundingClientRect();
-  cuPts.push(cuView((e.clientX - r.left) * pad.width / r.width, (e.clientY - r.top) * pad.height / r.height));
-  $('cuErr').textContent = ''; drawEditor();
 };
-$('cuUndo').onclick = () => { cuPts.pop(); drawEditor(); };
-$('cuClear').onclick = () => { cuPts = []; drawEditor(); };
-$('cuCancel').onclick = closeEditor;
-$('cuSave').onclick = () => saveShape();
 $('cuDel').onclick = () => {
   const kind = cuKind, levels = [...new Set(chosenLevels(state.panels).map(l => l === kind ? 'upazila' : l))];
   delete state.multi.local[kind];
   cuKind = null;
   applyLevels(levels);
   $('name').value = localAoi() ? localAoi().n : autoName(); save_(); render(true);
-};
-$('cuFile').onchange = async e => {
-  if (!e.target.files.length) return;
-  try {
-    const r = await G.readFiles([...e.target.files]);
-    if (!$('cuName').value.trim()) $('cuName').value = r.feature.n || '';
-    saveShape(r.feature.rings);
-  } catch (err) { $('cuErr').textContent = err.message; }
-  e.target.value = '';
 };
 function pickCustom(a) {
   if (!a) return;
