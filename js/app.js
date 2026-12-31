@@ -634,7 +634,7 @@ function restore() {
     render(state.design ? 'keep' : true);
   } catch (e) { console.error(e); state.picks = []; state.village = null; chips(); }
 }
-$('reset').onclick = () => { try { localStorage.removeItem('studymap.work3'); } catch (_) { /* ignore */ } location.reload(); };
+$('reset').onclick = () => { if (!confirm(document.documentElement.lang === 'en' ? 'Clear everything and start over?' : 'সব মুছে নতুন করে শুরু করবেন?')) return; try { localStorage.removeItem('studymap.work3'); } catch (_) { /* ignore */ } location.reload(); };
 
 /* ---------- Custom tab: choose the place and what every panel shows ---------- */
 const divCache = new Map();
@@ -730,36 +730,43 @@ function fillCustom() {
   fillSelects(on ? chainOf(state.picks[0]) : {});
   $('cuMore').hidden = !on;
   if (!on) { cuKind = null; return; }
-  const c = chainOf(state.picks[0]), levels = chosenLevels(state.panels), chips = $('cuChips');
-  chips.textContent = '';
-  ['country', 'division', 'district', 'upazila', 'mouza', 'gram'].forEach(l => {
-    const b = document.createElement('button'), local = LOCAL.includes(l);
-    b.type = 'button';
-    b.textContent = (levels.includes(l) ? '✓ ' : local && !c[l] ? '＋ ' : '') + L(...LEVEL_NAME[l]);
-    b.setAttribute('aria-pressed', levels.includes(l));
-    b.disabled = local ? !c.upazila : !levelsOf(c).includes(l);
-    if (local && !c.upazila) b.title = L('আগে উপজেলা বাছুন', 'Choose an upazila first');
-    b.onclick = () => {
-      if (local && !c[l]) return openEditor(l);
-      if (!levels.includes(l)) return addLevel(l);
-      if (levels.length > 1) applyLevels(levels.filter(x => x !== l));
-    };
-    chips.append(b);
+  const c = chainOf(state.picks[0]), levels = chosenLevels(state.panels), all = levelsOf(c);
+  const count = $('cuCount'); count.textContent = '';
+  [1, 2, 3].forEach(n => {
+    const b = document.createElement('button'); b.type = 'button';
+    b.textContent = L(`${n}টা প্যানেল`, `${n} panel${n > 1 ? 's' : ''}`);
+    b.setAttribute('aria-pressed', n === state.panels); b.disabled = n > all.length;
+    b.onclick = () => { if (n === state.panels) return; state.multi.want = n; const keep = state.multi.levels.slice(0, n); state.multi.levels = keep; applyLevels(chosenLevels(n)); };
+    count.append(b);
   });
   const rows = $('cuRows'); rows.textContent = '';
+  const target = LOCAL.find(l => levels.includes(l)) || all.find(l => !LOCAL.includes(l));
   levels.forEach((level, i) => {
-    const li = document.createElement('li'), name = document.createElement('span');
-    const target = LOCAL.find(l => levels.includes(l)) || levelsOf(c).find(l => !LOCAL.includes(l));
+    const li = document.createElement('li'), head = document.createElement('b'), sel = document.createElement('select');
     const y = level !== target && byId.get((state.multi.over || {})[level]);
-    name.textContent = `(${'abc'[i]}) ${y ? y.n + ' ' + y.type : L(...LEVEL_NAME[level]) + (level === 'country' ? '' : ': ' + c[level].n)}`;
-    li.append(name);
-    const add = (text, label, fn) => {
-      const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.title = label; b.setAttribute('aria-label', label); b.onclick = fn; li.append(b);
+    head.textContent = L(`প্যানেল (${'abc'[i]}) এ কী থাকবে`, `Panel (${'abc'[i]}) shows`);
+    ['country', 'division', 'district', 'upazila', 'mouza', 'gram'].forEach(l => {
+      const local = LOCAL.includes(l);
+      if (local ? !c.upazila : !all.includes(l)) return;
+      const j = levels.indexOf(l);
+      const place = l === level && y ? y.n : l === 'country' ? '' : c[l] ? c[l].n : L('নাম বাছুন…', 'pick names…');
+      sel.add(new Option(L(...LEVEL_NAME[l]) + (place ? ': ' + place : '') + (j >= 0 && j !== i ? ` ⇄ (${'abc'[j]})` : ''), l, false, l === level));
+    });
+    sel.setAttribute('aria-label', head.textContent);
+    sel.onchange = () => {
+      const v = sel.value;
+      if (LOCAL.includes(v) && !c[v]) { cuPut = i; sel.value = level; return openEditor(v); }
+      const next = levels.slice(), j = next.indexOf(v);
+      if (j >= 0) next[j] = level;
+      next[i] = v; applyLevels(next);
     };
-    if (level !== target && ['division', 'district', 'upazila'].includes(level)) add('🔍', L('এই প্যানেলে অন্য জায়গা', 'Another place in this panel'), () => openPlace(level));
-    if (y) add('↺', L('আগের জায়গা', 'Original place'), () => setPlace(level));
-    if (LOCAL.includes(level)) add('✎', L('নাম বদলান', 'Change selection'), () => openEditor(level));
-    if (i) add('↑', L('উপরে নিন', 'Move up'), () => { const n = levels.slice(); [n[i - 1], n[i]] = [n[i], n[i - 1]]; applyLevels(n); });
+    li.append(head, sel);
+    const add = (text, fn) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.onclick = fn; li.append(b);
+    };
+    if (level !== target && ['division', 'district', 'upazila'].includes(level)) add(L('🔍 অন্য জায়গা বাছুন', '🔍 Choose another place'), () => openPlace(level));
+    if (y) add(L('↺ আগের জায়গা', '↺ Original place'), () => setPlace(level));
+    if (LOCAL.includes(level)) add(L('✎ নাম বদলান', '✎ Change names'), () => { cuPut = i; openEditor(level); });
     rows.append(li);
   });
   $('cuUndo').disabled = !cuPast.length;
@@ -822,7 +829,8 @@ async function openEditor(kind) {
   } catch (_) { if (cuKind === kind) cuState = 'error'; }
   if (cuKind === kind) renderEditor();
 }
-function closeEditor() { cuKind = null; fillCustom(); }
+let cuPut = null;
+function closeEditor() { cuKind = null; cuPut = null; fillCustom(); }
 function renderEditor() {
   const name = LEVEL_NAME[cuKind], list = $('cuList'), q = $('cuQ').value.trim().toLowerCase(), u = $('cuUnion').value;
   $('cuEdit').hidden = false;
@@ -861,7 +869,10 @@ $('cuSave').onclick = () => {
   if (chosenLevels(state.panels).includes(kind)) {
     state.input = null; if (localAoi()) $('name').value = localAoi().n;
     save_(); fillCustom(); render(true);
+  } else if (cuPut !== null && cuPut < state.panels) {
+    const next = chosenLevels(state.panels).slice(); next[cuPut] = kind; applyLevels(next);
   } else addLevel(kind);
+  cuPut = null;
 };
 $('cuDel').onclick = () => {
   const kind = cuKind, levels = [...new Set(chosenLevels(state.panels).map(l => l === kind ? 'upazila' : l))];
