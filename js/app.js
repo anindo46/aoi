@@ -349,12 +349,18 @@ function options(over) {
   return Object.assign(o, over);
 }
 const designOptions = d => ({ layout: d.layout, width: LAYOUTS[d.layout].width });
+/* journal style: map description, then extent, area, projection and data source */
+function journalCaption(s) {
+  const b = s.info.bbox, ll = (v, p, n) => Math.abs(v).toFixed(2) + '°' + (v < 0 ? n : p);
+  const base = s.caption.trim().replace(/\.?$/, '.');
+  return `${base} The study area covers approximately ${s.info.area.toFixed(2)} km² (${ll(b[1], 'N', 'S')}–${ll(b[3], 'N', 'S')}, ${ll(b[0], 'E', 'W')}–${ll(b[2], 'E', 'W')}). Projection: Mercator, WGS 84. Boundary data: BBS/OCHA COD-AB and geoBoundaries; boundaries are for location reference only.`;
+}
 function paint() {
   const s = state.scene = compose(input(), options());
   const c = $('preview');
   applyZoom();
   c.classList.remove('reveal'); void c.offsetWidth; c.classList.add('reveal');
-  $('caption').textContent = s.caption;
+  $('caption').textContent = journalCaption(s);
   const i = s.info, b = i.bbox.map(v => v.toFixed(5));
   $('info').textContent = `${L('পাওয়া গেছে', 'Detected')}: ${i.parents ? i.parents + ', ' : ''}${i.country}. ${L('আয়তন', 'Area')} ${i.area.toFixed(2)} km² (${L('সরলীকৃত সীমানা থেকে হিসাব', 'from simplified boundaries')}). Latitude ${b[1]} – ${b[3]}°, longitude ${b[0]} – ${b[2]}°.`;
   sizeNote();
